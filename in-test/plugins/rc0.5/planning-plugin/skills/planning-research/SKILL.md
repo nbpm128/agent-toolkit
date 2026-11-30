@@ -1,9 +1,9 @@
 ---
-name: research
+name: planning-research
 description: Explores a question with the user before anything is built — reads what exists, asks in rounds, weighs approaches, and ends with a summary of facts, decisions and open points in the chat. Writes nothing to disk. Use when the user wants to discuss, explore, brainstorm or think a question through ("let's discuss", "давай обсудим", "what are the options"), and as the research step of a plan. Not for doing the work itself.
 ---
 
-# Research
+# Planning research
 
 A conversation that finds out what is true and what the user wants, before anything is built.
 It writes nothing to disk and does not offer to make a plan. When it runs as the research step

@@ -38,7 +38,7 @@ the route only when policy.md names them.
 A file made from the plan (a report, an export, a summary) goes in <plan-dir>/out/; plan.py check reports any other file beside the plan documents.
 
 plan.py help <step> says what to do in that step; plan.py help route, every setting of the
-route and when to choose it; <skill-dir>/../research/references/interview.md, how to ask the user
+route and when to choose it; <skill-dir>/../planning-research/references/interview.md, how to ask the user
 (<skill-dir> is the folder that holds the planning skill's SKILL.md).
 Every command that changes state ends with `next:`. Prompts for work outside the flow: plan.py prompt list.""",
     "research": """\
@@ -46,7 +46,7 @@ Research — what is true, and the route. Nothing outside plans/ is created, cha
 
 1. plan.py new <name> (a plan for a task: plan.py new <name> --in <task-folder>). The name is
    kebab-case, 2-4 words.
-2. Follow the research skill, <skill-dir>/../research/SKILL.md (<skill-dir> is the folder
+2. Follow the planning-research skill, <skill-dir>/../planning-research/SKILL.md (<skill-dir> is the folder
    that holds the planning skill's SKILL.md): read what the request touches,
    interview in rounds in the format of its references/interview.md (question 1 is the goal
    itself, your draft as ★), and weigh two or three approaches, the recommended one first.

@@ -15,7 +15,7 @@ A council session is a folder, `<plan-dir>/council/NN-<stage>/`: `brief.md` (the
 
 | planning | with the council |
 |---|---|
-| Research: the research skill | Read and gather facts as the research skill says (`../research/SKILL.md`), then hold a council on the `research` stage; the user gets only the splits |
+| Research: the planning-research skill | Read and gather facts as the planning-research skill says (`../planning-research/SKILL.md`), then hold a council on the `research` stage; the user gets only the splits |
 | Spec: one capability per file | Draft `spec/<capability>/spec.md`, then a council on `spec-<capability>` weighs its requirements, priorities and scenarios before that file's gate |
 | Design: one decision per file | Draft `design/NNN-<slug>.md`, then a council on `design-NNN` weighs its open choices before that file's gate |
 | Conventions: one area per file | Draft `conventions/<area>.md`, then a council on `conventions-<area>` weighs its rules before that file's gate |

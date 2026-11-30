@@ -1,6 +1,6 @@
 ---
 name: planning
-description: Plans work before building it — research, a route the user approves, spec, design decisions and conventions files when the work needs them, tasks written one at a time and closed only on evidence from this session; plans nest. Use at the start of a feature, refactor or multi-step task, or when asked to plan or split work, read or resume a plan ("where did we stop"), see what can run now, run a task, or check that something is really done. For a discussion without a plan, use the research skill. Not for a single small change, nor for planning by several agents. Works in whatever language the user writes in.
+description: Plans work before building it — research, a route the user approves, spec, design decisions and conventions files when the work needs them, tasks written one at a time and closed only on evidence from this session; plans nest. Use at the start of a feature, refactor or multi-step task, or when asked to plan or split work, read or resume a plan ("where did we stop"), see what can run now, run a task, or check that something is really done. For a discussion without a plan, use the planning-research skill. Not for a single small change, nor for planning by several agents. Works in whatever language the user writes in.
 ---
 
 # Planning
@@ -17,7 +17,7 @@ Open every message with the two lines `plan.py status` prints, in the user's lan
 
 ## Where you are
 
-Do not reason it out. At the start run `python <skill-dir>/scripts/plan.py status <plan-dir>` and `plan.py prompt list`, say in one sentence where work continues, and continue there. `<skill-dir>` holds this file; `<plan-dir>` is `plans/plan-<name>`, the name kebab-case, 2-4 words; commands run from the repository root. Tell the user the path `plan.py new` prints. Several plans and none named: ask which. On entering a step run `plan.py help <step>`. Research follows the research skill, `<skill-dir>/../research/SKILL.md`, and carries over what this session already settled; read a prompt with `plan.py prompt show <name>` when its moment comes; every other command is in `plan.py --help`.
+Do not reason it out. At the start run `python <skill-dir>/scripts/plan.py status <plan-dir>` and `plan.py prompt list`, say in one sentence where work continues, and continue there. `<skill-dir>` holds this file; `<plan-dir>` is `plans/plan-<name>`, the name kebab-case, 2-4 words; commands run from the repository root. Tell the user the path `plan.py new` prints. Several plans and none named: ask which. On entering a step run `plan.py help <step>`. Research follows the planning-research skill, `<skill-dir>/../planning-research/SKILL.md`, and carries over what this session already settled; read a prompt with `plan.py prompt show <name>` when its moment comes; every other command is in `plan.py --help`.
 
 ## The gates
 
@@ -88,8 +88,8 @@ When the last task is done, `next:` offers `accept` (`references/verify.md`) and
 
 ## Questions
 
-Questions go to the user in numbered rounds, every option with its consequence and the recommendation marked ★, in the format of `<skill-dir>/../research/references/interview.md`. What an executing agent receives — `task.md`, the spec requirements, conventions files and design decisions it names, and the plan's Global Constraints — never names this skill or its scripts: a command written there is one of the project's own.
+Questions go to the user in numbered rounds, every option with its consequence and the recommendation marked ★, in the format of `<skill-dir>/../planning-research/references/interview.md`. What an executing agent receives — `task.md`, the spec requirements, conventions files and design decisions it names, and the plan's Global Constraints — never names this skill or its scripts: a command written there is one of the project's own.
 
 ## When not to use
 
-A single small change with no open decision is made directly. Say so, make it, and offer this workflow only if it grows. A discussion that should leave no plan behind is the research skill.
+A single small change with no open decision is made directly. Say so, make it, and offer this workflow only if it grows. A discussion that should leave no plan behind is the planning-research skill.

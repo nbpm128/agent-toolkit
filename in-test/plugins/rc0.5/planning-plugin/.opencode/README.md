@@ -61,7 +61,7 @@ entry out of `opencode.json`.
 ## Check
 
 1. `<config>/vendor/planning-plugin/.opencode-install.json` exists and names the twelve agents.
-2. In a new opencode session, the agent lists the skills `research`, `planning` and
+2. In a new opencode session, the agent lists the skills `planning-research`, `planning` and
    `planning-council`, and the subagents from the plugin's README.
 3. In a project with an unfinished plan under `plans/`, ask the agent to quote the lines of its
    context that start with `planning-plugin:` or `Plan:`; in a folder without `plans/` there are

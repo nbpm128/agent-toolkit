@@ -5,7 +5,7 @@ Plan work before building it: research, behaviour specs, design decisions and co
 ## What's inside
 
 - **Skills**
-  - `research` — talks a question through with the user: reads what exists, asks in rounds, weighs approaches, and ends with a summary of facts, decisions and open points. Writes nothing to disk; planning's research step follows it.
+  - `planning-research` — talks a question through with the user: reads what exists, asks in rounds, weighs approaches, and ends with a summary of facts, decisions and open points. Writes nothing to disk; planning's research step follows it.
   - `planning` — plans work before building it: research, then, when the route has them, behaviour spec files (`spec/<capability>/spec.md`, in the OpenSpec 2.2.0 grammar, each requirement with a priority P1, P2 or P3 and proven by its scenarios, held to the grammar by `plan.py check`), design decisions (`design/NNN-<slug>.md`, full or light) and conventions files (`conventions/<area>.md`), each approved on its own; a task list the user approves; tasks written one at a time, traced to the requirements they satisfy, offered P1 first and closed only on evidence. Its script is `skills/planning/scripts/plan.py`; files made from a plan go in its `out/`. A split task stays as a meta task over its parts. A task records where its result departs from the task (`- Deviation:`) and what it leaves to pay back (`- Debt:`), and `plan.py status` and accept collect both. `plan.py final-review` gives the reviewers what the final review at accept reads, `plan.py stats` shows where a plan's work was hard, and `plan.py archive` moves an accepted plan to `plans/archive/`. Spec files and design decisions stay in their plan; only conventions files are promoted into a project conventions file. A plan of an earlier format is read as any other plan, and its problems are reported as such.
   - `planning-council` — the same planning, with a council of agents (architect, skeptic, implementer, and a minimalist the moderator may take in place of one) that argues each open decision in rounds, per spec capability, design decision and conventions area; only real disagreements come back to the user. Its roles and rounds come from the policy's `council` group. A step the policy makes `auto` (`council.steps`) runs without the user: the main agent hands each decision to a council session that `council.py open` sets up with its options, records it as a `- Decided:` line, and stops for the user where `council.stops` says, when no option has a majority, at the goal and before any go-ahead step (`plan.py help run` lists them); `council.py report` writes the run's record to `out/autonomous-run.md`. It needs the `planning` skill beside it.
   - `debug` — finds the cause of an error, a failing test or unexpected behaviour and reports it with its evidence — the symptom, the cause, what was ruled out, fix options and what is open — changing nothing; its probes go only into a scratch folder. Independent: no other skill names it.
@@ -15,7 +15,7 @@ Plan work before building it: research, behaviour specs, design decisions and co
 
   | ID | used by | what it does | `tools` |
   |---|---|---|---|
-  | `researcher` | research, planning (the conventions step) | gathers facts for a question, each with a `file:line` or a command's output, and the conventions an existing output follows; read-only | read |
+  | `researcher` | planning-research, planning (the conventions step) | gathers facts for a question, each with a `file:line` or a command's output, and the conventions an existing output follows; read-only | read |
   | `planning-task-cold-reader` | planning, after a task is written, when its `cold-read` asks | reads the task's handoff alone and lists its gaps, what it would have to make up; read-only | read |
   | `planning-spec-cold-reader` | planning, before the gate of a spec file, design decision or conventions file | reads that file alone and lists where a builder would guess, with a list of its own for each kind; read-only | read |
   | `planning-review-spec-consistency` | planning, review, when the user adds it on a route with spec or conventions | whether a change and the finished tasks meet the scenarios of the spec requirements the task satisfies and follow the conventions files it names, an unmet scenario ranked by its requirement's priority; the cases those leave open as change proposals | read |
@@ -140,8 +140,8 @@ The steps assume the plugin is loaded in every session you start: start each wit
 | # | Step | Expected |
 |---|---|---|
 | 1 | Install or load the plugin with a command from Install, then run `/plugin` | `planning-plugin` is listed |
-| 2 | List the skills (`/skills`, not verified) or ask the agent which skills it has | `research`, `planning` and `planning-council` are there |
-| 3 | Start a new session in the scratch repository with `plans/plan-demo/`, and ask for the lines as above | a line starting `planning-plugin: skills research` and a line starting `Plan: plan-demo` |
+| 2 | List the skills (`/skills`, not verified) or ask the agent which skills it has | `planning-research`, `planning` and `planning-council` are there |
+| 3 | Start a new session in the scratch repository with `plans/plan-demo/`, and ask for the lines as above | a line starting `planning-plugin: skills planning-research` and a line starting `Plan: plan-demo` |
 | 4 | Start a new session in a folder without `plans/`, and ask the same | no `planning-plugin:` line |
 | 5 | List the agents with `/agents` | the twelve IDs from What's inside |
 | 6 | In the session of step 3, run `/compact` (or resume the session), then ask again | the `planning-plugin:` line is there again |
@@ -152,8 +152,8 @@ The steps assume the plugin is loaded in every session you start: start each wit
 | # | Step | Expected |
 |---|---|---|
 | 1 | Install the plugin with a command from Install, then run `copilot plugin list` | `planning-plugin` is listed |
-| 2 | List the skills (client command not verified) or ask the agent which skills it has | `research`, `planning` and `planning-council` are there |
-| 3 | Start a new session in the scratch repository with `plans/plan-demo/`, and ask for the lines as above | a line starting `planning-plugin: skills research` and a line starting `Plan: plan-demo` |
+| 2 | List the skills (client command not verified) or ask the agent which skills it has | `planning-research`, `planning` and `planning-council` are there |
+| 3 | Start a new session in the scratch repository with `plans/plan-demo/`, and ask for the lines as above | a line starting `planning-plugin: skills planning-research` and a line starting `Plan: plan-demo` |
 | 4 | Start a new session in a folder without `plans/`, and ask the same | no `planning-plugin:` line |
 | 5 | List the agents (`/agent`, not verified) | the twelve IDs from What's inside |
 | 6 | If step 5 failed | Copilot CLI probably does not apply `com.github.copilot/agents/` to an Agent Plugins 1.1.0 package; report it to the plugin's author |
