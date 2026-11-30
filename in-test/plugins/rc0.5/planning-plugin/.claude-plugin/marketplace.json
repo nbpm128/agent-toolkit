@@ -1,0 +1,14 @@
+{
+  "name": "planning-plugin-marketplace",
+  "owner": {
+    "name": "planning-plugin"
+  },
+  "plugins": [
+    {
+      "name": "planning-plugin",
+      "source": "./",
+      "description": "Plan work before building it: research, behaviour specs, design decisions and conventions files when the work needs them, tasks closed on evidence, and an optional council of agents.",
+      "version": "0.5.0"
+    }
+  ]
+}
