@@ -8,15 +8,19 @@ description: Scaffolds and validates Agent Plugins packages — the plugin.json 
 Builds and checks packages against the **Agent Plugins Specification 1.0.0**
 — an open, vendor-neutral format for bundling Agent Skills and MCP servers
 into a plugin that any conformant client can load. A plugin is just a
-directory: a `plugin.json` manifest at the root, plus an optional `../../../skills`
+directory: a `plugin.json` manifest at the root, plus an optional `skills/`
 folder and an optional `mcp.json`. There's no build step and no archive
 format — the directory itself is the package.
 
 Read `references/spec-summary.md` before generating or judging any
 `plugin.json`/`mcp.json`/`SKILL.md` by hand — it has the exact field tables,
-name-pattern regexes, and MCP server variants. The full normative spec and
-official JSON Schemas are also bundled in `references` if a corner case
-needs the primary source. `assets/example-plugin` is a complete, valid
+name-pattern regexes, and MCP server variants. When it does not settle a
+corner case, read the normative text: `references/spec/1.0.0.md` (published)
+or `references/spec/1.1.0.md` (working draft, adds hooks, `displayName` and
+`assets/icon.png`). The official JSON Schemas are under
+`references/schemas/<version>/`: `references/schemas/1.0.0/plugin.schema.json`,
+`references/schemas/1.0.0/mcp.schema.json`, and for 1.1.0 also
+`references/schemas/1.1.0/hooks.schema.json`. `assets/example-plugin` is a complete, valid
 reference package (one skill plus a working stdio MCP server) to copy patterns
 from or run the scripts against.
 
@@ -65,6 +69,14 @@ validated against the server's transport at scaffold time). Run
 `python3 scripts/scaffold_plugin.py --help` for the full flag list (author
 fields, homepage, repository, keywords, `--target`, etc.).
 
+The default target is the published 1.0.0. Pass `--spec 1.1.0` to target the
+working draft, which also unlocks `--display-name <text>`, `--hook <EVENT> <command>`
+with `--hook-arg <EVENT>=<value>` (events: `SessionStart`, `UserPromptSubmit`,
+`PreToolUse`, `PostToolUse`, `Stop`), and `--icon <file>`, copied to
+`assets/icon.<ext>`; prefer PNG. `--hook` writes `hooks.json` but never creates the
+handler file, so create it yourself; the validator warns until it exists. With
+`--into-existing` the existing plugin's version is kept.
+
 The scaffolder refuses to overwrite an existing target directory or file, so it
 never clobbers your work — but that also means you cannot re-run it against an
 already-scaffolded plugin to add components. Scaffold once with all the
@@ -95,17 +107,18 @@ python3 scripts/validate_plugin.py /path/to/my-plugin
 
 It reimplements the spec's normative rules directly (not just the JSON
 Schema) because several requirements aren't expressible in JSON Schema
-alone: plugin name vs. skill-directory-name matching, path containment
-(`../../../skills` escapes), the closed `stdio`/`streamable-http`/`sse` variants, the
+alone: a skill's frontmatter `name` matching its directory name, path containment
+(`../` escapes), the closed `stdio`/`streamable-http`/`sse` variants, the
 reserved `PLUGIN_ROOT`/`PLUGIN_DATA` env keys, and the `$schema` version
 match between `plugin.json` and `mcp.json`.
 
-Exit code 0 means no fatal errors — the plugin is loadable by a conformant
-client, though warnings (reported-but-non-fatal issues like unknown
-top-level fields, or a `SKILL.md` that's grown past 500 lines) are still
-worth fixing. Exit code 1 means at least one fatal error; fix everything
-listed under `FATAL ERRORS` before shipping, since a conformant client
-rejects the plugin outright for those.
+The report has four sections, REJECTED / DISABLED / SKIPPED / WARNINGS, which
+are the spec's failure levels. REJECTED means `plugin.json` is invalid, so a
+client loads nothing. DISABLED means one component type (all skills, or all
+of MCP) is dropped. SKIPPED means one skill or server entry is dropped. WARNINGS
+means the finding is reported and nothing is dropped. Exit code 0 means only
+warnings; exit code 1 means a client would drop something. Fix REJECTED first,
+since nothing else loads until `plugin.json` is valid.
 
 Re-run the validator after every fix — some errors cascade (e.g. an invalid
 `plugin.json` means `mcp.json`'s version-match check can't even run).
@@ -146,7 +159,7 @@ body stays under ~500 lines with detail pushed into `scripts`/`references`/
 
 If the plugin targets more than one harness, also flag any `SKILL.md` that
 **hardcodes a client tool name** in instructional prose (`AskUserQuestion`,
-`TodoWrite`, `Task`/`subagent_type`, `general-purpose`, `Skill`, `Read`/`Write`/
+`TodoWrite`/`TaskCreate`, `Task`/`Agent`/`subagent_type`, `general-purpose`, `Skill`, `Read`/`Write`/
 `Edit`/`Bash`/`Grep`/`Glob`, `WebFetch`/`WebSearch`) — those must be phrased as
 actions and resolved per harness via tool mapping (`references/tool-mapping.md`),
 or the skill only works on the one client whose vocabulary it names.
@@ -164,8 +177,8 @@ the same checklist inline.
   `mcp.json` — the spec doesn't allow inline MCP config anywhere.
 - A stdio `command` written as a full shell string (`"node server.js --port 3"`)
   instead of a single executable token with `args: ["server.js", "--port", "3"]`.
-- A relative `command`/`cwd` that isn't a proper ``-prefixed plugin-relative
-  path, or that tries to climb out with `../../../skills`.
+- A relative `command`/`cwd` that isn't a proper `./`-prefixed plugin-relative
+  path, or that tries to climb out with `../`.
 - Setting `PLUGIN_ROOT`/`PLUGIN_DATA` inside a server's `env` — those are
   reserved; the client supplies them.
 - A remote MCP `url` using plain `http://` for anything other than
@@ -175,7 +188,7 @@ the same checklist inline.
 
 ## Making it installable (client adapters)
 
-The spec core (`plugin.json` + `mcp.json` + `../../../skills`) is vendor-neutral, but
+The spec core (`plugin.json` + `mcp.json` + `skills/`) is vendor-neutral, but
 real clients read their own native layout. To make the same repo installable by
 a specific client, generate an adapter from the core:
 
@@ -183,15 +196,18 @@ a specific client, generate an adapter from the core:
 python3 scripts/scaffold_plugin.py my-plugin --target claude-code ...
 ```
 
-`--target claude-code` additionally writes `.claude-plugin/plugin.json` (metadata
-+ inline `mcpServers` when the core has MCP, with `${PLUGIN_ROOT}` rewritten to
-`${CLAUDE_PLUGIN_ROOT}`) and `.claude-plugin/marketplace.json` (a self-listing
-catalog with `"source": "./"`). `../../../skills` at the root is shared, not copied. The
+Claude Code does not read the root `plugin.json` or `mcp.json`, so without the
+adapter it loads the skills but drops the MCP servers. `--target claude-code`
+additionally writes `.claude-plugin/plugin.json` (metadata + inline `mcpServers`
+when the core has MCP, with `${PLUGIN_ROOT}` / `${PLUGIN_DATA}` rewritten to
+`${CLAUDE_PLUGIN_ROOT}` / `${CLAUDE_PLUGIN_DATA}`) and
+`.claude-plugin/marketplace.json` (a self-listing catalog with `"source": "./"`).
+Copilot CLI reads the Agent Plugins core natively and needs no adapter. `skills/` at the root is shared, not copied. The
 adapter is a *derived* projection — regenerate it rather than hand-editing, so it
 can't drift from the core. See `references/adapters.md` for the mapping and how to
 add another client, and `references/install.md` for the exact install commands
-(git via `claude --plugin-url`, local via `claude --plugin-dir` or
-`~/.claude/skills/<name>/`). Omit `--target` for a pure agent-plugins-spec package.
+(git via `claude plugin marketplace add`, a `.zip` via `claude --plugin-url`,
+local via `claude --plugin-dir`). Omit `--target` for a pure agent-plugins-spec package.
 
 ### Making it work on more than one harness (not just install)
 
@@ -202,7 +218,7 @@ readiness needs three things beyond the manifest, and the portable core stays cl
 because all three are additive/per-client:
 
 1. **Skills name actions, not tools.** Never hardcode a client tool name
-   (`AskUserQuestion`, `TodoWrite`, `Task`/`general-purpose`, `Skill`, `Read`/`Bash`/
+   (`AskUserQuestion`, `TodoWrite`/`TaskCreate`, `Task`/`Agent`/`general-purpose`, `Skill`, `Read`/`Bash`/
    `Grep`, …) in a `SKILL.md`. Write "ask the user", "dispatch a subagent", "create a
    todo" instead. The translation lives per harness, not in the skill.
 2. **Tool mapping** — one `skills/using-<plugin>/references/<harness>-tools.md` per
@@ -219,7 +235,7 @@ skills alone. The per-harness projection matrix is in `references/adapters.md`.
 ## Optional sidecar files
 
 The spec layout allows a `LICENSE` and a `CHANGELOG.md` at the plugin root, and a
-`../../../README.md` is worth adding for humans. Starting points live in `assets`:
+`README.md` is worth adding for humans. Starting points live in `assets`:
 `README.template.md` and `CHANGELOG.template.md` — copy them to the plugin root
 and fill in the `{{PLACEHOLDERS}}`. None of these are required for a valid plugin.
 

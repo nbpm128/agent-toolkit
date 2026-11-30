@@ -1,13 +1,25 @@
 #!/usr/bin/env python3
 """
-Scaffold a new Agent Plugins package (Agent Plugins Specification 1.0.0), or wrap
-existing skill directories into one.
+Scaffold a new Agent Plugins package (Agent Plugins Specification 1.0.0 by
+default, or the 1.1.0 working draft with --spec 1.1.0), or wrap existing skill
+directories into one.
 
 Creates the standard layout:
     <name>/
     ├── plugin.json
     ├── skills/<skill-name>/SKILL.md   (one per --skill stub or --from-skill)
-    └── mcp.json                       (only if an --mcp-* flag is given)
+    ├── mcp.json                       (only if an --mcp-* flag is given)
+    ├── hooks.json                     (1.1.0 only, if --hook is given)
+    └── assets/icon.<ext>              (1.1.0 only, if --icon is given)
+
+1.1.0 adds:
+    python3 scaffold_plugin.py my-plugin --out ./out --spec 1.1.0 \
+        --display-name "My Plugin" \
+        --hook SessionStart ./hooks/session-start \
+        --hook-arg 'SessionStart=${PLUGIN_ROOT}/config.json' \
+        --icon ./art/icon.png
+--hook never creates the handler file; create it yourself (the validator warns
+until it exists).
 
 Wrap existing skills instead of writing TODO stubs:
     python3 scaffold_plugin.py my-plugin --out ./out \
@@ -49,12 +61,11 @@ import re
 import shutil
 import sys
 
-PLUGIN_NAME_RE = re.compile(r"^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$")
-SKILL_NAME_RE = re.compile(r"^(?!.*--)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
-CWD_RE = re.compile(r"^(?:\./|\$\{PLUGIN_ROOT\}(?:/|$)|\$\{PLUGIN_DATA\}(?:/|$))")
-
-PLUGIN_SCHEMA_ID = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
-MCP_SCHEMA_ID = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
+# One source of truth for versions and naming rules: the validator next to this
+# script (importing it has no side effects; its main() runs only as __main__).
+from validate_plugin import (  # noqa: E402
+    CWD_RE, DEFAULT_VERSION, HOOK_EVENTS, PLUGIN_NAME_RE, SKILL_NAME_RE, VERSIONS, version_for,
+)
 
 
 def die(msg):
@@ -163,10 +174,10 @@ def split_kv(pair, flag):
 def split_server(spec, flag):
     """Split a SERVER=REST attribute-flag value on the first '='."""
     if "=" not in spec:
-        die(f"{flag}: expected SERVER=VALUE, got '{spec}'")
+        die(f"{flag}: expected NAME=VALUE, got '{spec}'")
     name, rest = spec.split("=", 1)
     if not name:
-        die(f"{flag}: empty server name in '{spec}'")
+        die(f"{flag}: empty name in '{spec}'")
     return name, rest
 
 
@@ -228,6 +239,33 @@ def build_mcp_servers(args):
     return servers
 
 
+def check_hook_command(command, flag):
+    """§7.3.1: one executable token, a bare name or a './' path; no '..'."""
+    if not command or " " in command:
+        die(f"{flag}: command must be a single executable token (put arguments in --hook-arg), got '{command}'")
+    if command.startswith(".") and not command.startswith("./"):
+        die(f"{flag}: a relative command must start with './', got '{command}'")
+    if ".." in command.replace("\\", "/").split("/"):
+        die(f"{flag}: command must stay inside the plugin root, got '{command}'")
+
+
+def build_hooks(args):
+    """Assemble the `hooks` object: --hook declares a handler, --hook-arg appends
+    to the last handler declared for that event."""
+    hooks = {}  # event -> [handler], insertion order kept
+    for event, command in args.hook:
+        if event not in HOOK_EVENTS:
+            die(f"--hook: unknown event '{event}' (defined: {', '.join(HOOK_EVENTS)})")
+        check_hook_command(command, "--hook")
+        hooks.setdefault(event, []).append({"command": command})
+    for spec in args.hook_arg:
+        event, value = split_server(spec, "--hook-arg")
+        if event not in hooks:
+            die(f"--hook-arg: no handler declared for event '{event}' (add --hook {event} COMMAND first)")
+        hooks[event][-1].setdefault("args", []).append(value)
+    return hooks
+
+
 # --- Client adapters (derived from the spec core, never hand-edited) ----------
 #
 # The agent-plugins-spec files at the plugin root are canonical. A client adapter
@@ -244,12 +282,24 @@ def warn(msg):
     print(f"warning: {msg}", file=sys.stderr)
 
 
+# Claude Code's own placeholders (https://code.claude.com/docs/en/plugins-reference,
+# "Where each variable resolves", read 2026-11-14): substituted in MCP stdio
+# `command`, `args` and `env`. `cwd` is not listed there.
+CLAUDE_PLACEHOLDERS = {
+    "${PLUGIN_ROOT}": "${CLAUDE_PLUGIN_ROOT}",
+    "${PLUGIN_DATA}": "${CLAUDE_PLUGIN_DATA}",
+}
+
+
 def _adapt_placeholders_claude(value):
-    """Rewrite ${PLUGIN_ROOT} -> ${CLAUDE_PLUGIN_ROOT} in a string/list/dict of
-    strings. ${PLUGIN_DATA} has no portable Claude Code equivalent, so it is left
-    literal and the caller is warned."""
+    """Rewrite the spec's placeholders to Claude Code's in a string, list or dict
+    of strings."""
     def one(s):
-        return s.replace("${PLUGIN_ROOT}", "${CLAUDE_PLUGIN_ROOT}") if isinstance(s, str) else s
+        if not isinstance(s, str):
+            return s
+        for spec_ph, claude_ph in CLAUDE_PLACEHOLDERS.items():
+            s = s.replace(spec_ph, claude_ph)
+        return s
     if isinstance(value, str):
         return one(value)
     if isinstance(value, list):
@@ -261,28 +311,20 @@ def _adapt_placeholders_claude(value):
 
 def _adapt_server_for_claude(name, server):
     out = {}
-    saw_plugin_data = False
     for key, val in server.items():
-        if key in ("args", "env", "cwd"):
-            if isinstance(val, str) and "${PLUGIN_DATA}" in val:
-                saw_plugin_data = True
-            elif isinstance(val, list) and any("${PLUGIN_DATA}" in x for x in val if isinstance(x, str)):
-                saw_plugin_data = True
-            elif isinstance(val, dict) and any("${PLUGIN_DATA}" in x for x in val.values() if isinstance(x, str)):
-                saw_plugin_data = True
-            out[key] = _adapt_placeholders_claude(val)
-        else:
-            out[key] = val
-    if saw_plugin_data:
-        warn(f"claude-code adapter: server '{name}' uses ${{PLUGIN_DATA}}, which Claude Code "
-             f"does not expose as a portable placeholder -- review .claude-plugin/plugin.json by hand.")
+        out[key] = _adapt_placeholders_claude(val) if key in ("args", "env", "cwd") else val
+    if "cwd" in server:
+        warn(f"claude-code adapter: server '{name}' sets 'cwd'. Claude Code's docs list placeholder "
+             f"substitution only for command/args/env and do not document 'cwd' for plugin MCP "
+             f"servers -- check that the server starts in the right directory.")
     return out
 
 
 def build_claude_adapter(root, manifest, mcp_config, skip_existing=False):
     """Emit .claude-plugin/{plugin.json, marketplace.json} so the same repo is
-    installable by Claude Code (via --plugin-url/--plugin-dir or a local
-    marketplace). skills/ at the root is auto-discovered, so it isn't restated."""
+    installable by Claude Code: --plugin-dir for a directory, --plugin-url for a
+    .zip URL, or `claude plugin marketplace add` for a git repo (the self-listing
+    marketplace.json). skills/ at the root is auto-discovered, so it isn't restated."""
     cc_manifest = {k: manifest[k] for k in CLAUDE_MANIFEST_FIELDS if k in manifest}
     servers = (mcp_config or {}).get("mcpServers") or {}
     if servers:
@@ -337,6 +379,21 @@ def main():
     p.add_argument("--homepage", default=None)
     p.add_argument("--repository", default=None)
     p.add_argument("--keyword", action="append", default=[], help="repeatable")
+    p.add_argument(
+        "--spec", default=None, choices=sorted(VERSIONS),
+        help=f"Agent Plugins version to target (default {DEFAULT_VERSION}; 1.1.0 is a working draft)",
+    )
+    p.add_argument("--display-name", default=None, help="1.1.0: human-readable name for presentation")
+    p.add_argument(
+        "--hook", nargs=2, action="append", default=[], metavar=("EVENT", "COMMAND"),
+        help=f"1.1.0, repeatable: add a hook handler; EVENT is one of {', '.join(HOOK_EVENTS)}, "
+             f"COMMAND a bare name or './path' (the file is not created)",
+    )
+    p.add_argument(
+        "--hook-arg", action="append", default=[], metavar="EVENT=VALUE",
+        help="1.1.0, repeatable: append one arg to the last handler of EVENT",
+    )
+    p.add_argument("--icon", default=None, metavar="PATH", help="1.1.0: copy an image to assets/icon.<ext> (PNG recommended)")
     p.add_argument(
         "--skill", nargs=2, action="append", default=[], metavar=("NAME", "DESCRIPTION"),
         help="repeatable: add a skill directory with a SKILL.md stub",
@@ -401,7 +458,55 @@ def main():
     if os.path.exists(root) and not args.into_existing:
         die(f"target directory already exists: {root} (pass --into-existing to add to it)")
 
-    manifest = {"$schema": PLUGIN_SCHEMA_ID, "name": args.name}
+    version = args.spec or DEFAULT_VERSION
+    existing_manifest = os.path.join(root, "plugin.json")
+    if args.into_existing and os.path.isfile(existing_manifest):
+        with open(existing_manifest, encoding="utf-8") as f:
+            try:
+                existing_version = version_for(json.load(f).get("$schema"), "plugin")
+            except (json.JSONDecodeError, AttributeError):
+                existing_version = None
+        if existing_version is None:
+            die(f"--into-existing: {existing_manifest} names no supported Agent Plugins version")
+        if args.spec and args.spec != existing_version:
+            die(f"--spec {args.spec} differs from the existing plugin's version {existing_version}; "
+                f"change plugin.json yourself if you mean to move it")
+        version = existing_version
+    rules = VERSIONS[version]
+    if args.display_name is not None and "displayName" not in rules["manifest_fields"]:
+        die("--display-name needs --spec 1.1.0")
+    if (args.hook or args.hook_arg) and not rules["hooks"]:
+        die("--hook needs --spec 1.1.0")
+    if args.icon and not rules["assets"]:
+        die("--icon needs --spec 1.1.0")
+    if args.icon and not os.path.isfile(args.icon):
+        die(f"--icon: not a file: {args.icon}")
+
+    # Everything that can be wrong with the flags is checked here, before the
+    # first file is written, so a bad flag never leaves a half-made plugin.
+    used_skill_names = set()
+    for skill_name, _ in args.skill:
+        check_skill_name(skill_name)
+        if skill_name in used_skill_names:
+            die(f"--skill: duplicate skill name '{skill_name}'")
+        used_skill_names.add(skill_name)
+    for source_dir in args.from_skill:
+        if not os.path.isfile(os.path.join(source_dir, "SKILL.md")):
+            die(f"--from-skill: no SKILL.md in {source_dir}")
+        check_skill_name(parse_skill_frontmatter(os.path.join(source_dir, "SKILL.md"))[0])
+    any_server_flag = (args.mcp_stdio or args.mcp_http or args.mcp_sse
+                       or args.mcp_arg or args.mcp_env or args.mcp_cwd or args.mcp_header)
+    servers = build_mcp_servers(args) if any_server_flag else None
+    hooks = build_hooks(args) if args.hook or args.hook_arg else {}
+    icon_ext = None
+    if args.icon:
+        icon_ext = os.path.splitext(args.icon)[1].lower()
+        if not icon_ext[1:].isalnum():
+            die(f"--icon: '{args.icon}' needs an image extension such as .png")
+
+    manifest ={"$schema": rules["plugin_id"], "name": args.name}
+    if args.display_name is not None:
+        manifest["displayName"] = args.display_name
     if args.version:
         manifest["version"] = args.version
     if args.description:
@@ -429,12 +534,7 @@ def main():
     write_file(os.path.join(root, "plugin.json"),
                json.dumps(manifest, indent=2) + "\n", skip_existing=args.into_existing)
 
-    used_skill_names = set()
     for skill_name, skill_desc in args.skill:
-        check_skill_name(skill_name)
-        if skill_name in used_skill_names:
-            die(f"--skill: duplicate skill name '{skill_name}'")
-        used_skill_names.add(skill_name)
         write_file(
             os.path.join(root, "skills", skill_name, "SKILL.md"),
             build_skill_md(skill_name, skill_desc),
@@ -443,14 +543,29 @@ def main():
     for source_dir in args.from_skill:
         copy_or_move_skill(source_dir, root, args.move, used_skill_names)
 
-    any_server_flag = (args.mcp_stdio or args.mcp_http or args.mcp_sse
-                       or args.mcp_arg or args.mcp_env or args.mcp_cwd or args.mcp_header)
     mcp_config = None
-    if any_server_flag:
-        servers = build_mcp_servers(args)
-        mcp_config = {"$schema": MCP_SCHEMA_ID, "mcpServers": servers}
+    if servers is not None:
+        mcp_config = {"$schema": rules["mcp_id"], "mcpServers": servers}
         write_file(os.path.join(root, "mcp.json"),
                    json.dumps(mcp_config, indent=2) + "\n", skip_existing=args.into_existing)
+
+    if hooks:
+        write_file(os.path.join(root, "hooks.json"),
+                   json.dumps({"$schema": rules["hooks_id"], "hooks": hooks}, indent=2) + "\n",
+                   skip_existing=args.into_existing)
+
+    if args.icon:
+        if icon_ext != ".png":
+            warn(f"--icon: '{icon_ext}' -- PNG is the only format clients that show icons must support; add assets/icon.png too")
+        dest = os.path.join(root, "assets", f"icon{icon_ext}")
+        if os.path.exists(dest):
+            if not args.into_existing:
+                die(f"refusing to overwrite existing file: {dest}")
+            warn(f"keeping existing {dest} (not overwritten)")
+        else:
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copyfile(args.icon, dest)
+            print(f"  wrote {dest}")
 
     # Client adapters, derived from the spec core written above. De-duplicate
     # targets while preserving order.
@@ -458,6 +573,13 @@ def main():
         ADAPTER_BUILDERS[target](root, manifest, mcp_config, skip_existing=args.into_existing)
 
     steps = []
+    for event, handlers in hooks.items():
+        for h in handlers:
+            cmd = h["command"]
+            if cmd.startswith("./") and not os.path.exists(os.path.join(root, cmd)):
+                steps.append(f"Create {cmd} (hook handler for {event}); it gets one JSON object on stdin")
+    if hooks and "claude-code" in args.target:
+        steps.append("hooks.json is not projected into the claude-code adapter: the adapter carries no hooks")
     if args.skill:
         steps.append("Fill in the TODOs in each scaffolded skills/*/SKILL.md")
     if any_server_flag:

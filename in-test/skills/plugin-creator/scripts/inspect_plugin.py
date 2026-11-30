@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Inspect an Agent Plugins package the way a conformant client would discover it
-(Agent Plugins Specification 1.0.0). This is a *read-only* report, not a
+(Agent Plugins Specification 1.0.0, or the 1.1.0 working draft when plugin.json
+names it). This is a *read-only* report, not a
 validator -- it answers "what would a client actually load from this directory?"
 rather than "is every rule satisfied?". Run validate_plugin.py for conformance.
 
@@ -15,6 +16,9 @@ import json
 import os
 import re
 import sys
+
+# Version table and fixed names live in the validator next to this script.
+from validate_plugin import HOOK_EVENTS, ICON_CANDIDATE_RE, VERSIONS, version_for  # noqa: E402
 
 PLUGIN_ROOT_PH = "${PLUGIN_ROOT}"
 PLUGIN_DATA_PH = "${PLUGIN_DATA}"
@@ -126,7 +130,51 @@ def inspect_mcp(root):
     return out, None
 
 
+def inspect_hooks(root, version):
+    """Print what a client would load from hooks.json (§7.3), never failing."""
+    path = os.path.join(root, "hooks.json")
+    if not os.path.isfile(path):
+        if version is not None and VERSIONS[version]["hooks"]:
+            print("Hooks: (no hooks.json -- hooks component absent, not an error)")
+        return
+    if version is not None and not VERSIONS[version]["hooks"]:
+        print(f"Hooks: hooks.json present but not a component in {version} -- ignored")
+        return
+    config, err = load_json(path)
+    hooks = config.get("hooks") if isinstance(config, dict) else None
+    if err or not isinstance(hooks, dict):
+        print(f"Hooks: hooks.json {err or 'has no hooks object'} -- hooks disabled for this plugin")
+        return
+    handlers = [(event, h) for event, hs in hooks.items() if isinstance(hs, list) for h in hs]
+    print(f"Hooks discovered ({len(handlers)}):")
+    if not handlers:
+        print("  (hooks is empty)")
+    for event, h in handlers:
+        if not isinstance(h, dict):
+            print(f"  - {event}: (not an object)")
+            continue
+        flag = "" if event in HOOK_EVENTS else "  <-- unknown event, will be SKIPPED"
+        ph = placeholders_in(h.get("args", []))
+        uses = f"  [uses {', '.join(sorted(ph))}]" if ph else ""
+        print(f"  - {event}: {h.get('command', '(no command)')}{uses}{flag}")
+
+
+def inspect_icon(root, version):
+    if version is None or not VERSIONS[version]["assets"]:
+        return
+    assets = os.path.join(root, "assets")
+    found = sorted(
+        f"assets/{e}" for e in (os.listdir(assets) if os.path.isdir(assets) else [])
+        if ICON_CANDIDATE_RE.match(e) and os.path.isfile(os.path.join(assets, e))
+    )
+    print(f"Icon: {', '.join(found) if found else '(none)'}")
+
+
 def main():
+    # Skill descriptions and messages may hold non-ASCII text; write UTF-8 on every platform.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     if len(sys.argv) != 2:
         print("Usage: python3 inspect_plugin.py <path-to-plugin-root>")
         sys.exit(2)
@@ -142,9 +190,11 @@ def main():
         print(f"plugin.json: {err} -- a client would reject this plugin outright.")
         sys.exit(1)
 
+    version = version_for(manifest.get("$schema"), "plugin") if isinstance(manifest, dict) else None
+    print(f"Agent Plugins version: {version or 'unknown ($schema not recognized) -- a client would reject this plugin'}\n")
     print("Manifest (plugin.json):")
     print(f"  name        : {manifest.get('name', '(missing!)')}")
-    for field in ("version", "description", "license"):
+    for field in ("displayName", "version", "description", "license"):
         if field in manifest:
             print(f"  {field:<11} : {manifest[field]}")
     if isinstance(manifest.get("author"), dict):
@@ -180,6 +230,10 @@ def main():
             extras = f"  (+{', '.join(sv['extras'])})" if sv.get("extras") else ""
             print(f"  - {sv['name']} [{sv['type']}]: {sv['detail']}{extras}{ph}")
     print()
+    inspect_hooks(root, version)
+    inspect_icon(root, version)
+    if version is not None and (VERSIONS[version]["hooks"] or os.path.isfile(os.path.join(root, "hooks.json"))):
+        print()
     print("This is a discovery report only. Run validate_plugin.py for conformance,")
     print("and smoke_test_mcp.py to check that stdio/http servers actually start.")
     sys.exit(0)

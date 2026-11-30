@@ -1,6 +1,8 @@
 # Tool mapping (per-harness)
 
-The portable core (`../../../../skills`) is identical on every harness. What differs is the
+> **Verified row.** The table below has a `Verified` row. "2026-11-14, <source>" means that column was checked against that primary source on that date; "not verified" means it comes from earlier notes and must be checked against the harness's current docs. Tool names drift, so re-check whenever a status is old.
+
+The portable core (`skills/`) is identical on every harness. What differs is the
 **tool vocabulary**: the concrete tool names, and the mechanism used to *invoke a
 skill*. A skill body that names a specific tool — `AskUserQuestion`, or "dispatch
 a `general-purpose` subagent" — breaks on any harness that doesn't expose that
@@ -25,19 +27,20 @@ compliance" with one harness is the wrong fix — it de-ports the skill.
 
 ## Action vocabulary → tool, per harness
 
-Verified cells are filled; `(client tool)` means the mapping exists but the exact
-name wasn't verified here — confirm against that harness's current docs when you
-add its adapter, because tool names drift.
+`(client tool)` means a mapping exists but its exact name was not found in the
+sources read. Confirm against that harness's current docs when you add its
+adapter.
 
 | Action | Claude Code | Codex | Cursor | Copilot CLI |
 |---|---|---|---|---|
+| Verified | 2026-11-14, https://code.claude.com/docs/en/tools-reference (the invocation row is not verified) | not verified | not verified | 2026-11-14, https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference: only a partial tool list ("bash, view, apply_patch, glob, rg, task, ...") is documented |
 | Invoke a skill | `Skill` tool / `/plugin:name` | `$skill-name` + implicit `description` match | `/skill-name` | (client tool) |
 | Ask the user (structured choices) | `AskUserQuestion` | prose Q&A | prose Q&A | (client tool) |
-| Track a todo list | `TodoWrite` | (client tool) | (client tool) | (client tool) |
-| Dispatch a subagent | `Task` (`subagent_type`) | (client tool) | Cursor agents | `agents/<name>.agent.md` |
-| Read / write / edit a file | `Read` / `Write` / `Edit` | (client tool) | (client tool) | (client tool) |
-| Run a shell command | `Bash` | (client tool) | (client tool) | (client tool) |
-| Search contents / find files | `Grep` / `Glob` | (client tool) | (client tool) | (client tool) |
+| Track a todo list | `TaskCreate` / `TaskUpdate` / `TaskList` / `TaskGet` (`TodoWrite` is disabled by default) | (client tool) | (client tool) | (client tool) |
+| Dispatch a subagent | `Agent` (agent type as a parameter; `Agent(Explore)` in permission rules) | (client tool) | Cursor agents | `task` tool; plugin agents in `com.github.copilot/agents/` (legacy: `agents/<name>.agent.md`) |
+| Read / write / edit a file | `Read` / `Write` / `Edit` (`NotebookEdit` for notebooks) | (client tool) | (client tool) | `view` / `apply_patch` |
+| Run a shell command | `Bash` (or `PowerShell`) | (client tool) | (client tool) | `bash` |
+| Search contents / find files | `Grep` / `Glob` | (client tool) | (client tool) | `rg` / `glob` |
 | Fetch a URL / web search | `WebFetch` / `WebSearch` | (client tool) | (client tool) | (client tool) |
 
 Note the *invocation* row: even how a skill is triggered differs — Claude auto-loads
@@ -57,13 +60,13 @@ skills/using-<plugin>/references/<harness>-tools.md
 
 The harness's **bootstrap** (see `bootstrap.md`) loads the matching file so the model
 sees only its own vocabulary. Because these are ordinary skill reference files under
-the fixed `../../../../skills` location, they stay inside the portable core and never affect
+the fixed `skills/` location, they stay inside the portable core and never affect
 spec conformance.
 
 ## Lint check
 
 When reviewing a plugin's skills, flag any `SKILL.md` whose instructional prose
-hardcodes a known client tool name — `AskUserQuestion`, `TodoWrite`, `Task` /
-`subagent_type`, `general-purpose`, `Skill`, `Read`/`Write`/`Edit`/`Bash`/
-`Grep`/`Glob`, `WebFetch`/`WebSearch`. Each should be phrased as an action and
+hardcodes a known client tool name: `AskUserQuestion`, `TodoWrite`, `TaskCreate` /
+`TaskUpdate`, `Task` / `Agent` / `subagent_type`, `general-purpose`, `Skill`,
+`Read`/`Write`/`Edit`/`Bash`/`PowerShell`/`Grep`/`Glob`, `WebFetch`/`WebSearch`. Each should be phrased as an action and
 resolved per harness through the mapping, not baked into the skill.

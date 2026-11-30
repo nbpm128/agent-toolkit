@@ -22,16 +22,24 @@
     "server": {
       "title": "MCP server",
       "oneOf": [
-        { "$ref": "#/$defs/stdioServer" },
-        { "$ref": "#/$defs/streamableHttpServer" },
-        { "$ref": "#/$defs/sseServer" }
+        {
+          "$ref": "#/$defs/stdioServer"
+        },
+        {
+          "$ref": "#/$defs/streamableHttpServer"
+        },
+        {
+          "$ref": "#/$defs/sseServer"
+        }
       ]
     },
     "stdioServer": {
       "title": "stdio MCP server",
       "type": "object",
       "properties": {
-        "type": { "const": "stdio" },
+        "type": {
+          "const": "stdio"
+        },
         "command": {
           "type": "string",
           "minLength": 1,
@@ -39,14 +47,20 @@
         },
         "args": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "env": {
           "type": "object",
           "propertyNames": {
-            "not": { "enum": ["PLUGIN_ROOT", "PLUGIN_DATA"] }
+            "not": {
+              "enum": ["PLUGIN_ROOT", "PLUGIN_DATA"]
+            }
           },
-          "additionalProperties": { "type": "string" }
+          "additionalProperties": {
+            "type": "string"
+          }
         },
         "cwd": {
           "type": "string",
@@ -61,13 +75,17 @@
       "title": "Streamable HTTP MCP server",
       "type": "object",
       "properties": {
-        "type": { "const": "streamable-http" },
+        "type": {
+          "const": "streamable-http"
+        },
         "url": {
           "type": "string",
           "minLength": 1,
           "description": "MCP endpoint URL. URL semantics are defined by the Agent Plugins specification."
         },
-        "headers": { "$ref": "#/$defs/headers" }
+        "headers": {
+          "$ref": "#/$defs/headers"
+        }
       },
       "required": ["type", "url"],
       "additionalProperties": false
@@ -76,13 +94,17 @@
       "title": "Legacy HTTP+SSE MCP server",
       "type": "object",
       "properties": {
-        "type": { "const": "sse" },
+        "type": {
+          "const": "sse"
+        },
         "url": {
           "type": "string",
           "minLength": 1,
           "description": "MCP endpoint URL. URL semantics are defined by the Agent Plugins specification."
         },
-        "headers": { "$ref": "#/$defs/headers" }
+        "headers": {
+          "$ref": "#/$defs/headers"
+        }
       },
       "required": ["type", "url"],
       "additionalProperties": false
@@ -90,7 +112,9 @@
     "headers": {
       "title": "HTTP headers",
       "type": "object",
-      "additionalProperties": { "type": "string" }
+      "additionalProperties": {
+        "type": "string"
+      }
     }
   }
 }

@@ -1,7 +1,9 @@
 # Agent Plugins Specification 1.0.0 — condensed reference
 
 Full text: https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md
-Agent Skills spec (for files under `../../../../skills`): https://agentskills.io/specification
+Bundled copy: `spec/1.0.0.md` (unmodified; licences and attribution in `spec/NOTICE.md`)
+The 1.1.0 working draft is summarized in the last section; its text is `spec/1.1.0.md`.
+Agent Skills spec (for files under `skills/`): https://agentskills.io/specification
 
 ## Package layout
 
@@ -22,7 +24,7 @@ my-plugin/
 
 Only two component types exist in v1: **skills** (`skills/<name>/SKILL.md`) and
 **MCP servers** (`mcp.json`). Both are discovered from fixed locations only —
-`plugin.json` cannot relocate or inline them. A missing `../../../../skills` or `mcp.json`
+`plugin.json` cannot relocate or inline them. A missing `skills/` or `mcp.json`
 is not an error; the component type is simply absent.
 
 ## plugin.json
@@ -62,7 +64,7 @@ non-object `author`, etc.) is **fatal**: the whole plugin is rejected.
 
 ## skills/<name>/SKILL.md
 
-Discovery: only immediate children of `../../../../skills` containing a file literally
+Discovery: only immediate children of `skills/` containing a file literally
 named `SKILL.md` count as skills; no recursive search. An invalid skill is
 skipped (not fatal to the rest of the plugin).
 
@@ -99,7 +101,7 @@ entry invalid (skipped, not fatal to other servers/components).
 | `command` | yes | single executable token — **not** a shell string. Either a bare name (searched per platform rules) or a `./relative/path` resolved against the plugin root. Never `../...`. No placeholder expansion here. |
 | `args` | no | string[], supports `${PLUGIN_ROOT}` / `${PLUGIN_DATA}` expansion |
 | `env` | no | object of strings, supports expansion; **must not** contain keys `PLUGIN_ROOT` or `PLUGIN_DATA` (reserved, client sets these) |
-| `cwd` | no | default = plugin root. If set, must start with ``, `${PLUGIN_ROOT}`, or `${PLUGIN_DATA}` and stay inside that root after expansion |
+| `cwd` | no | default = plugin root. If set, must start with `./`, `${PLUGIN_ROOT}`, or `${PLUGIN_DATA}` and stay inside that root after expansion |
 
 ### `streamable-http` / `sse`
 
@@ -159,3 +161,22 @@ only the MCP config, not the whole plugin). Plugin `version` SHOULD be Semantic
 Versioning: **major** = breaking change, **minor** = backward-compatible feature,
 **patch** = backward-compatible fix. Clients MAY use it for update/cache-freshness
 checks — but per §5.4 they won't reject a non-SemVer `version`.
+
+## 1.1.0 working draft: what changes
+
+Opt in by setting every `$schema` to the 1.1.0 id:
+`https://agent-plugins.org/schemas/1.1.0/{plugin,mcp,hooks}.schema.json`.
+`plugin.json` decides the version; `mcp.json` and `hooks.json` must name the
+same one, or that component is disabled. Everything in the sections above still
+holds, except the rows below. Schemas: `schemas/1.1.0/`.
+
+| Topic | 1.1.0 rule | Failure level |
+|---|---|---|
+| `displayName` | new optional string in `plugin.json`, for presentation; `name` stays the portable id (§5.2, §5.4) | wrong type: plugin rejected |
+| non-object `extensions` in `plugin.json` | no longer a non-fatal exception: only an unknown top-level field is non-fatal (§5.2) | plugin rejected |
+| server `extensions` | new optional field on every `mcp.json` server variant: object of objects (§7.2.1, §8.1) | invalid: that server skipped |
+| `assets/` | reserved for portable assets. An icon candidate is a regular file directly in `assets/`, all lowercase, `icon.<ext>`. Include `assets/icon.png` (PNG is the only guaranteed format; 512×512 recommended). No other files there; client files go in an extension directory (§4.3) | clients ignore the rest; never invalidates the plugin |
+| `hooks.json` | root only, closed `{ "$schema", "hooks" }`. `hooks` maps `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` to nonempty arrays of closed handlers `{ "command", "args"?, "extensions"? }` (§7.3.1) | outer config: hooks disabled; unknown event or bad value: that event skipped; bad handler: that handler skipped (§7.3.2) |
+| hook `command` | same rules as a stdio `command`: one token, bare name or `./` path inside the root, no expansion. A bundled executable MUST use a `./` path (§7.3.1) | that handler skipped |
+| hook placeholders | `${PLUGIN_ROOT}` / `${PLUGIN_DATA}` expand in `args` only (§9.2); `PLUGIN_ROOT` / `PLUGIN_DATA` are set in the handler's environment (§9.1) | — |
+| hook runtime | one fresh process per invocation, cwd = plugin root, one JSON object on stdin; exit 0 with empty stdout = no opinion, exit 0 with one JSON object = a result; nonzero = failure (§7.3.3). Event inputs and outputs are in `schemas/1.1.0/hooks.schema.json` | not checked statically |

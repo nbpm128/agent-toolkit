@@ -1,86 +1,109 @@
 # Installing a plugin (per client)
 
-An Agent Plugins package is a directory. There is no archive and no build step —
+> **Status lines.** Each client section opens with `> Status:`. "verified <date> against <URL>" means the statements in that section were checked against that primary source on that date. "not verified" means they come from earlier notes and need checking against the client's current docs before you rely on them. Client behaviour drifts, so re-check whenever a status is old.
+
+An Agent Plugins package is a directory. There is no archive and no build step:
 you install from a git repo or a local directory. This file covers how a *user*
 installs the plugin the skill produced. It is **not** about publishing to a
 public/community marketplace (that is out of scope for this skill).
 
-The spec core (`plugin.json`, `mcp.json`, `../../../../skills`) is vendor-neutral. Each
-client below reads its own adapter directory, generated with
-`scaffold_plugin.py --target <client>` (see `references/adapters.md`).
+The spec core (`plugin.json`, `mcp.json`, `skills/`) is vendor-neutral. Some
+clients read it as is (Copilot CLI); others read only their own adapter
+directory, generated with `scaffold_plugin.py --target <client>` (see
+`references/adapters.md`).
 
 ## Claude Code
 
-Claude Code reads `.claude-plugin/plugin.json` and (when present) inline
-`mcpServers` there; it auto-discovers `../../../../skills` at the plugin root. Generate the
-adapter first:
+> Status: verified 2026-11-14 against https://code.claude.com/docs/en/plugins-reference, https://code.claude.com/docs/en/plugins/loading, https://code.claude.com/docs/en/plugins/cli-reference and `claude --help` (2.1.257)
+
+Claude Code does **not** read the Agent Plugins root `plugin.json` or `mcp.json`.
+Its manifest is `.claude-plugin/plugin.json`, which is optional. MCP servers come
+from `.mcp.json` (with a dot) at the plugin root or from the manifest's
+`mcpServers`. It auto-discovers `skills/<name>/SKILL.md` at the plugin root. So a
+pure Agent Plugins package loads its skills but **not** its MCP servers. Generate
+the adapter, which inlines the servers into `.claude-plugin/plugin.json`:
 
 ```bash
 python3 scripts/scaffold_plugin.py my-plugin --target claude-code ...
 ```
 
-### Use case 1 — installed from a git repo on another machine
+### Use case 1 — from a git repo on another machine
 
-Push the plugin repo, then on the other machine load it directly — no marketplace
-needed:
+Push the plugin repo. The generated `.claude-plugin/marketplace.json` self-lists
+the plugin with `"source": "./"`, so the repo is its own marketplace:
 
 ```bash
-claude --plugin-url https://github.com/you/my-plugin.git
+claude plugin marketplace add you/my-plugin        # or a .git URL
+claude plugin install my-plugin@my-plugin-marketplace
 ```
 
-This loads the plugin for the session. For a persistent install without touching
-a public marketplace, the repo can act as its own local marketplace (the
-generated `.claude-plugin/marketplace.json` self-lists the plugin with
-`"source": "./"`):
+`--plugin-url` fetches a **`.zip`** of a plugin for one session only. It does not
+take a git URL:
 
 ```bash
-/plugin marketplace add https://github.com/you/my-plugin.git
-/plugin install my-plugin@my-plugin-marketplace
+claude --plugin-url https://example.com/my-plugin.zip
 ```
 
 ### Use case 2 — created in a project, installed locally without git
 
 ```bash
-# for the current session, from a local directory:
+# for the current session, from a local directory (or a .zip of one):
 claude --plugin-dir ./my-plugin
-
-# persistent + global, no git and no marketplace: place the plugin at
-# ~/.claude/skills/<name>/ (it must contain .claude-plugin/plugin.json). It
-# auto-loads next session as <name>@skills-dir.
-cp -r ./my-plugin ~/.claude/skills/my-plugin
 ```
 
+A plugin placed under `~/.claude/skills/<name>/` auto-loads next session as
+`<name>@skills-dir`. `claude plugin init <name>` scaffolds one there.
+
 Notes:
-- `--plugin-url` / `--plugin-dir` are session-scoped; the `~/.claude/skills/<name>/`
-  location is persistent and global.
-- **skills-dir loads the whole plugin, not just skills.** A folder under a skills
-  directory that contains `.claude-plugin/plugin.json` is loaded as `<name>@skills-dir`
-  and *can bundle its own skills, agents, hooks, and commands* — it's discovered in
-  place (not copied to the cache) and takes effect **on the next session** (or after
-  `/reload-plugins`). Its slash commands are namespaced `/<name>:<command>` (colon,
-  not a space) — the same as any installed plugin. If you want the plugin registered
-  in the install records and version-managed, prefer a marketplace install
-  (self-listing `marketplace.json` + `/plugin install <name>@<name>-marketplace`)
-  over the skills-dir drop.
-- `${CLAUDE_PLUGIN_ROOT}` is Claude Code's placeholder (the adapter rewrites the
-  spec's `${PLUGIN_ROOT}` to it). `${PLUGIN_DATA}` has no portable Claude Code
-  equivalent — review it by hand if the scaffolder warned about it.
+- `--plugin-url` and `--plugin-dir` are session-scoped. A marketplace install is
+  persistent and version-managed.
+- Placeholders: the adapter rewrites the spec's `${PLUGIN_ROOT}` to
+  `${CLAUDE_PLUGIN_ROOT}` (the installed version's path; it changes on update)
+  and `${PLUGIN_DATA}` to `${CLAUDE_PLUGIN_DATA}` (`~/.claude/plugins/data/<id>/`;
+  kept across updates and deleted on the last uninstall unless `--keep-data`).
+  Claude Code substitutes them in MCP stdio `command`, `args` and `env`. `cwd` is
+  not in that list, and the scaffolder warns when a server sets it.
+- Not verified here: whether a `~/.claude/skills/<name>/` plugin needs
+  `.claude-plugin/plugin.json`, the `/reload-plugins` command, and how commands
+  are namespaced.
+
+## GitHub Copilot CLI
+
+> Status: verified 2026-11-14 against https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference
+
+Copilot CLI reads an Agent Plugins package **natively**, so no adapter is needed.
+It treats a root `plugin.json` whose `$schema` is the Agent Plugins 1.0.0 or 1.1.0
+id as the manifest, reads skills from `skills/` and MCP servers from the root
+`mcp.json`, and sets `PLUGIN_ROOT` / `PLUGIN_DATA` for stdio servers.
+Copilot-specific hooks and agents go in its extension directory,
+`com.github.copilot/hooks/hooks.json` and `com.github.copilot/agents/`. A manifest
+without that `$schema` is read in Copilot's own legacy format instead.
+
+```bash
+copilot plugin install ./my-plugin                 # local path
+copilot plugin install OWNER/REPO                  # or OWNER/REPO:PATH/TO/PLUGIN, or any git URL
+copilot plugin marketplace add OWNER/REPO          # or owner/repo#ref, a URL, a local path
+copilot plugin install PLUGIN-NAME@MARKETPLACE-NAME
+```
+
+Manage with `copilot plugin list | update | uninstall | enable | disable`. Installs
+are cached, so reinstall after editing a local plugin.
 
 ## Other clients
 
-The same repo can carry additional adapter directories; each client reads its own
-native layout, so multiple adapters coexist beside the shared spec core without
-conflict (they are unknown dirs to every other client). The install commands below
-are grounded in each harness's own docs. `--target <client>` code builders exist only
-for `claude-code` today; the other adapters are written by hand per
-`references/adapters.md` until a builder is added.
+The same repo can carry additional adapter directories. Each client reads its own
+native layout, so several adapters coexist beside the shared spec core. A
+`--target <client>` builder exists only for `claude-code`; other adapters are
+written by hand per `references/adapters.md`.
 
 ### Codex (OpenAI)
 
+> Status: not verified
+
 Codex has no marketplace-install for a bundled plugin; it **discovers skills** from
-fixed dirs, repo-level first. Ship skills so they land in one of:
-`$CWD/.agents/skills/`, `$REPO_ROOT/.agents/skills/`, or `~/.agents/skills/`. Each
-skill is a `SKILL.md` (+ optional `agents/openai.yaml`). Enable/disable in
+fixed dirs, repo-level first. Ship skills so they land in one of
+`$CWD/.agents/skills/`, `$REPO_ROOT/.agents/skills/` or `~/.agents/skills/`. Each
+skill is a `SKILL.md` (+ optional `agents/openai.yaml`). Enable or disable in
 `~/.codex/config.toml`:
 
 ```toml
@@ -94,6 +117,8 @@ explicit `$skill-name`.
 
 ### Cursor
 
+> Status: not verified
+
 ```bash
 # local development: place the plugin under Cursor's local plugins dir
 ~/.cursor/plugins/local/<plugin>/         # then reload Cursor
@@ -101,22 +126,8 @@ explicit `$skill-name`.
 
 Cursor also installs Agent Plugins and Cursor Plugins from a marketplace (Customize
 sidebar) or from a Git-repo team marketplace. A portable Agent Plugin (root
-`plugin.json` + `../../../../skills`) loads directly; Cursor-specific components need
-`.cursor-plugin/plugin.json`.
+`plugin.json` + `skills/`) is said to load directly; Cursor-specific components
+need `.cursor-plugin/plugin.json`.
 
-### GitHub Copilot CLI
-
-```bash
-# local directory (repo containing plugin.json at its root):
-copilot plugin install ./my-plugin
-
-# from a marketplace (GitHub repo or local dir added as a marketplace):
-copilot plugin marketplace add OWNER/REPO         # or  /PATH/TO/DIR
-copilot plugin install PLUGIN-NAME@MARKETPLACE-NAME
-```
-
-Manage with `copilot plugin list | update | uninstall`. Copilot's `plugin.json`
-uses its own schema (`skills[]`, `agents`, `hooks`, `mcpServers`) at the repo root.
-
-See `references/adapters.md` for the full projection each target requires and the
-per-harness bootstrap in `references/bootstrap.md`.
+See `references/adapters.md` for the projection each target needs and
+`references/bootstrap.md` for the per-harness bootstrap.
