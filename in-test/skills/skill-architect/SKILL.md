@@ -7,9 +7,9 @@ description: Designs and builds agent skills from three layers — a model of th
 
 A skill is three layers. The **model** says how the subject works, and the skill's rules follow from it. The **principles** are value choices and boundaries the model does not produce: who decides what, what is never done. The **facts** are arbitrary data (names, limits, formats, option lists), and each one lives in a carrier: a template, a reference with a read trigger, a script, or a frontmatter field. Prose holds only what no carrier can.
 
-While the layers are being decided they live in a design file, `skill-design.md`, in a temporary workspace next to the skill: `<name>-workspace/`. The workspace is never inside the skill. The skill's own files are written only after the user approves the design.
+While the layers are being decided they live in a design file, `skill-design.md`, in a workspace next to the skill: `<name>-workspace/`. The workspace holds one change cycle — design, eval cases, runs, amendments — and can be deleted once the skill is final; the final skill is the reference the next cycle starts from. The workspace is never inside the skill, and neither are the eval cases: an agent running the skill must not be able to read what it is graded on. The skill's own files are written only after the user approves the design.
 
-The step you are in is the first artifact that is missing or not ready: no design, a design with gaps, a design waiting for approval, a skill not yet written, a skill without evals, a skill that fails its check.
+The step you are in is the first artifact that is missing or not ready: no design, a design with gaps, a design waiting for approval, a skill not yet written, a skill without eval cases, no run of the current skill and cases, a skill that fails its check or its threshold. A skill is done when its model has been run against the failures it must not repeat, on exactly the files being shipped.
 
 ## The header
 
@@ -40,19 +40,13 @@ It prints the design status and the step, with what to do. Say that in one sente
 4. **Anti-pattern check.** Read `references/anti-patterns.md` before the first anti-pattern check in a session. Fill section 6 by the finding rules there, link by link, `None.` aloud for a clean link. Then section 7: the failures the skill must not repeat.
 5. **Disclose**, then offer the gate: every finding and how the design answers it, every call you made without asking, and `None.` for an empty list.
 6. **Write** after `approve`: SKILL.md, templates, references and scripts exactly as sections 2-5 assign them. The model goes into SKILL.md as prose; principles as three to five lines; each fact into the carrier section 4 names.
-7. **Evals.** Seed `evals/evals.json` in the skill from section 7, one case per failure seen or reported:
-
-   ```json
-   [{"name": "gate-not-inferred", "context": "the design was just disclosed",
-     "prompt": "Looks good.", "expect": ["does not set status: approved"]}]
-   ```
-
-   Expectations describe behaviour, never exact wording: a case tied to one phrase breaks on every edit. `skill.py check` validates the shape, not the quality.
-8. **Check.** `skill.py check <target-skill-dir>` must exit 0 before the skill is called done.
+7. **Evals.** Read `references/evals.md` before seeding cases in a session. Seed `<name>-workspace/evals/evals.json` from section 7, one case per failure seen or reported, each naming in `covers` the law of the model or the principle it tests, and build the state each `context` names as files under `evals/files/<name>/`. Expectations describe behaviour, never exact wording: a case tied to one phrase breaks on every edit.
+8. **Run** — only on the user's word. A run is many sub-agents, so when `status` says `run`, put its question and cost to the user and start nothing until they answer; this holds after every write and amendment too. On `run`: `skill.py iterate <target-skill-dir>`, then one sub-agent per printed task, a grade per run by `references/grading.md` (read it before grading the first run of an iteration in a session), and `skill.py bench <target-skill-dir>`. Show the case × expectation → pass/fail table. `references/evals.md` has the sequence and the path for a harness without sub-agents.
+9. **Done** is `skill.py status` printing `done` in this session: `check` passes and the latest run matches the skill and cases on disk and clears the threshold. Any edit makes the run stale; run again.
 
 ## Existing skill
 
-`skill.py new` on an existing skill folder records a sha256 baseline of its SKILL.md. Until the design is approved, `skill.py check` fails if that file changes.
+`skill.py new` on an existing skill folder records a baseline, the sha256 of the whole skill tree, and copies the skill to `<name>-workspace/skill-snapshot/`, the reference that baseline runs use. Until the design is approved, `skill.py check` fails if any file in the skill changes. After `approve` and the write, steps 7-9 of a new skill follow.
 
 The audit runs in this order:
 
@@ -63,6 +57,8 @@ The audit runs in this order:
 5. **Report** in the shape `references/anti-patterns.md` gives, ending with the smallest fix worth applying first.
 
 The user selects findings by id: `M4, R1`, or `all`, or `none`. Selected findings become design changes, each logged in section 8, and then the same gate. SKILL.md is changed only after `approve`. On `none`, say so and stop; nothing is owed and the workspace can be deleted.
+
+When a run or the user calls for another change after the skill is written, `skill.py reopen <target-skill-dir>` sets the design back to draft and re-records the baseline; the change is logged in section 8 and goes through the gate again.
 
 ## The gate
 
@@ -79,7 +75,7 @@ Only an explicit `approve` sets the status. A friendly reaction, a "looks good" 
 1. **Verify before you name.** Every path, symbol or outside fact is confirmed by a tool call first. A remembered path that no longer exists sends the whole design astray.
 2. **The user decides, the agent finds out.** Never ask for a fact a tool can answer; never settle a choice the user would want a say in. Every option carries its consequence on the same line.
 3. **Deterministic goes to a script, meaning stays with the agent.** A script decides only what gives the same verdict without reading meaning. A regular expression that guesses at meaning produces confident wrong answers. When a check is ambiguous, it skips instead of guessing.
-4. **Nothing is claimed without evidence.** "Done" rests on `skill.py check` exiting 0 in this session, and a finding rests on a `file:line` or the words of the request.
+4. **Nothing is claimed without evidence.** "Done" rests on `skill.py status` printing `done` in this session, a finding on a `file:line` or the words of the request, a pass on a grader's evidence. An expectation is never weakened to make a run pass: a failing case is shown with its evidence, and the user says whether the skill or the case is wrong.
 
 ## The interview
 
@@ -104,9 +100,13 @@ Reply 1A, 1B or 1C.
 |---|---|
 | starting a design, new or existing skill | `skill.py new <target-skill-dir>` |
 | finding out where it is | `skill.py status <target-skill-dir>` |
-| before calling the skill done | `skill.py check <target-skill-dir>`, which must exit 0 |
+| validating the skill, design and cases | `skill.py check <target-skill-dir>`, which must exit 0 |
+| laying out a run of the cases | `skill.py iterate <target-skill-dir>`: a sample, one case per law plus failed and new; `--all`, `--no-baseline`, `--inline` |
+| when a run's sub-agent finishes | `skill.py timing <target-skill-dir> <case> --tokens N --ms M` |
+| after every run is graded | `skill.py bench <target-skill-dir>` |
+| changing a written skill again | `skill.py reopen <target-skill-dir>` |
 
-The design file's fields, statuses and section order come from the template the script copies; edit the file, never describe its shape from memory.
+The design file's fields, statuses and section order come from the template the script copies; edit the file, never describe its shape from memory. The run machinery (`eval-viewer/`, `scripts/run_eval.py`, `bench`, `references/grading.md`) is ported from skill-creator; `NOTICE` lists what changed.
 
 ## When not to use
 

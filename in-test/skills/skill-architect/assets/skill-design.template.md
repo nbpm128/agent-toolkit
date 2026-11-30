@@ -3,7 +3,7 @@ type: skill-design
 skill: {{name}}
 mode: {{mode}}        # new | existing
 status: draft         # draft | approved
-baseline: {{baseline}}  # sha256 of SKILL.md when the design started, or none
+baseline: {{baseline}}  # tree sha256 of the skill when the design started or was reopened, or none
 updated: {{YYYY-MM-DD}}
 ---
 
@@ -72,9 +72,13 @@ row saying `None.` — silence reads the same as "not checked".]
 
 ## 7. Eval seeds
 
-[Real or reported failures the skill must not repeat, one per line: what the agent did, and what
-it should have done. These seed `evals/evals.json`. Check the model, not the wording: a case tied
-to one phrase breaks on every edit.]
+[Real or reported failures the skill must not repeat, one per line: what the agent did, what it
+should have done, and the state it happened in. These seed `<name>-workspace/evals/evals.json`
+(never the skill), and that state becomes files under `evals/files/<case>/`. Check the model, not
+the wording: a case tied to one phrase breaks on every edit. Each case is one reply from one
+state: its expectations must be reachable in that reply, the state valid but for the defect under
+test, and the history of the failure kept out of the context (references/evals.md, "Writing a
+case"). The skill is done only when these cases have been run against it and pass.]
 
 ## 8. Revision Log
 

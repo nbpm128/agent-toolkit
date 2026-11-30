@@ -159,7 +159,9 @@ An empty list is spoken as a word: "None." Silence reads the same as "nothing to
 
 Not invented scenarios. Each case is a situation where the skill already broke, with a note of what the agent did wrong. Check the model, not the wording: an eval tied to one phrase breaks on every edit and starts getting in the way. The risk is asymmetric: an enumeration is wrong one case at a time, a wrong model is wrong everywhere at once. So the model must be run, not proofread.
 
-*Violation sign:* eval expectations that quote exact sentences, or cases nobody can trace to an observed failure.
+Running is a step with an artifact, or it is a wish (P11): a run result that names the exact skill and cases it ran (by hash), and a done check that requires it. A file of cases that nobody runs is a lock the template opens (P13). The cases stay out of the skill, where the agent being graded could read them, and the state a case starts from is built as files, because a grader cannot check against a sentence.
+
+*Violation sign:* eval expectations that quote exact sentences, cases nobody can trace to an observed failure, a done condition that an eval file's existence satisfies, or cases kept inside the skill they test.
 
 ### P20. The description is the trigger
 

@@ -1,0 +1,17 @@
+skill-architect includes files ported from skill-creator (Anthropic), licensed under the
+Apache License, Version 2.0; the license text is in LICENSE-skill-creator.txt.
+
+Ported files and what was changed:
+
+- eval-viewer/generate_review.py — from skill-creator eval-viewer/generate_review.py.
+  eval_metadata.json is also looked up two levels above the run directory; every file is read
+  and written as UTF-8.
+- eval-viewer/viewer.html — from skill-creator eval-viewer/viewer.html, unchanged.
+- scripts/run_eval.py — from skill-creator scripts/run_eval.py. Reads the CLI's stdout on a
+  thread instead of select.select; UTF-8 file I/O; frontmatter parsed by skill.py; --output
+  option; fails loudly when the claude CLI is absent.
+- scripts/skill.py, `bench` subcommand — ported from skill-creator scripts/aggregate_benchmark.py.
+  Same benchmark.json schema plus hashes, threshold, isolation flag and trigger results; fails
+  on a missing grading.json instead of warning.
+- references/grading.md — adapted from skill-creator agents/grader.md and the benchmark
+  section of agents/analyzer.md.
