@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "planning-plugin",
+  "displayName": "Planning",
+  "version": "0.5.0",
+  "description": "Plan work before building it: research, behaviour specs, design decisions and conventions files when the work needs them, tasks closed on evidence, and an optional council of agents."
+}
