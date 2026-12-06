@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "video-montage EDL",
+  "description": "Cut decisions and everything placed on the output timeline. Source times are seconds in the source file; output times are seconds in the rendered video.",
+  "type": "object",
+  "required": ["version", "mode", "output", "sources", "ranges"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "mode": {"enum": ["overlay", "composition"], "description": "overlay: ffmpeg base + engine slots; composition: HyperFrames renders the whole picture over the cut base"},
+    "output": {
+      "type": "object",
+      "required": ["width", "height", "fps"],
+      "additionalProperties": false,
+      "properties": {
+        "width": {"type": "integer", "minimum": 16},
+        "height": {"type": "integer", "minimum": 16},
+        "fps": {"type": ["integer", "string"], "description": "30, 25, 24, 60 or a rational such as 30000/1001"},
+        "fit": {"enum": ["cover", "contain-blur"], "default": "cover", "description": "cover: scale and crop to fill; contain-blur: fit inside a blurred copy of itself"}
+      }
+    },
+    "sources": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string"}, "description": "name -> absolute path; the name is the transcript's file stem"},
+    "ranges": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["source", "start", "end"],
+        "additionalProperties": false,
+        "properties": {
+          "source": {"type": "string"},
+          "start": {"type": "number", "minimum": 0},
+          "end": {"type": "number", "exclusiveMinimum": 0},
+          "beat": {"type": "string"},
+          "quote": {"type": "string"},
+          "reason": {"type": "string"}
+        }
+      }
+    },
+    "grade": {"type": "string", "description": "preset name (grade.py --list-presets), 'auto', 'none' or a raw ffmpeg filter"},
+    "captions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style": {"enum": ["karaoke", "chunks", "none"]},
+        "font_file": {"type": "string"},
+        "font_family": {"type": "string"},
+        "size": {"type": "number"},
+        "y": {"type": "number", "description": "baseline of the caption block in output pixels"},
+        "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+        "accent": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+        "outline": {"type": "number"},
+        "max_words": {"type": "integer", "minimum": 1},
+        "uppercase": {"type": "boolean"}
+      }
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "engine", "duration"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+          "engine": {"type": "string"},
+          "anchor": {"type": "object", "required": ["source", "t"], "additionalProperties": false,
+                     "properties": {"source": {"type": "string"}, "t": {"type": "number"}}},
+          "start": {"type": "number", "minimum": 0},
+          "lead": {"type": "number", "description": "seconds the slot starts before its anchor"},
+          "duration": {"type": "number", "exclusiveMinimum": 0},
+          "file": {"type": "string", "description": "alpha video (hyperframes, lottie), relative to edit/"},
+          "spec": {"type": "string", "description": "ASS title spec JSON (ass), relative to edit/"}
+        },
+        "oneOf": [{"required": ["anchor"]}, {"required": ["start"]}]
+      }
+    },
+    "composition": {"type": "object", "required": ["file"], "additionalProperties": false,
+                    "properties": {"file": {"type": "string", "description": "the HyperFrames render of the whole picture, relative to edit/"}}},
+    "sounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {"type": "string"},
+          "anchor": {"type": "object", "required": ["source", "t"], "properties": {"source": {"type": "string"}, "t": {"type": "number"}}},
+          "start": {"type": "number", "minimum": 0},
+          "attack": {"type": "number", "minimum": 0, "description": "seconds before the transient; the file starts this much earlier"},
+          "gain_db": {"type": "number"}
+        }
+      }
+    },
+    "music": {
+      "type": "object",
+      "required": ["file"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string"},
+        "gain_db": {"type": "number", "default": -18},
+        "duck": {"type": "boolean", "default": true, "description": "sidechain-duck the music under the voice"}
+      }
+    },
+    "loudnorm": {"type": "boolean", "default": true}
+  }
+}

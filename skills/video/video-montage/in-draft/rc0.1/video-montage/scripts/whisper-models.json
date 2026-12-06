@@ -1,0 +1,12 @@
+{
+  "_comment": "faster-whisper (CTranslate2) models only. A ggml file (whisper.cpp, first bytes 'lmgg') is a different format and is refused. Sizes are download sizes.",
+  "default": "large-v3-turbo",
+  "models": {
+    "large-v3-turbo": {"repo": "mobiuslabsgmbh/faster-whisper-large-v3-turbo", "languages": "multi", "size": "1.6 GB", "note": "default; near large-v3 accuracy, several times faster"},
+    "large-v3": {"repo": "Systran/faster-whisper-large-v3", "languages": "multi", "size": "2.9 GB", "note": "most accurate, about 2x slower than turbo"},
+    "medium": {"repo": "Systran/faster-whisper-medium", "languages": "multi", "size": "1.5 GB", "note": "weak GPU or fast CPU"},
+    "small": {"repo": "Systran/faster-whisper-small", "languages": "multi", "size": "0.5 GB", "note": "CPU-only drafts; misses words"},
+    "base": {"repo": "Systran/faster-whisper-base", "languages": "multi", "size": "0.15 GB", "note": "smoke tests only"},
+    "distil-large-v3.5": {"repo": "distil-whisper/distil-large-v3.5-ct2", "languages": "en", "size": "1.5 GB", "note": "English only, fast"}
+  }
+}

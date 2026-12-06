@@ -1,0 +1,6 @@
+{
+  "_comment": "Initial prompts per spoken language, written WITH fillers and stumbles so Whisper keeps them verbatim instead of cleaning them up. These strings are model input data in the language they prompt, not skill prose.",
+  "en": "Umm, uh, like, you know... Hmm, so, I mean, I- I wanted to say...",
+  "ru": "Эээ, ну, как бы, это самое... Ммм, короче, вот. Я, я хотел сказать...",
+  "uk": "Еее, ну, як би, це саме... Ммм, коротше, от. Я, я хотів сказати..."
+}

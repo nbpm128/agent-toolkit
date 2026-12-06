@@ -1,0 +1,18 @@
+[project]
+name = "video-montage"
+version = "0.1.0"
+description = "Agent skill: edit a video from raw footage to a checked file, gate by gate"
+requires-python = ">=3.10"
+# Transcription has its own environment: scripts/transcribe.py declares its dependencies inline
+# (faster-whisper and the CUDA wheels) and runs with `uv run --script`.
+dependencies = [
+    "numpy",
+    "pillow",
+    "fonttools",
+    "rlottie-python",
+    "jsonschema",
+    "requests",
+]
+
+[tool.uv]
+package = false

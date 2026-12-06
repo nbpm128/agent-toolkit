@@ -1,0 +1,42 @@
+{
+  "_comment": "Graphics engines. A slot names one of these in its `engine` field. Times measured on a 7.2 s 1080x1920 title slot (prototype, RTX 3060 laptop, Windows).",
+  "engines": {
+    "ass": {
+      "modes": ["overlay", "composition"],
+      "output": "ASS events burned by ffmpeg/libass in the final pass (no separate file to composite)",
+      "dependencies": ["ffmpeg with the subtitles filter (libass)"],
+      "typical_render": "~3 s for the whole clip, no separate slot render",
+      "strengths": "captions, karaoke, text titles: per-letter motion, fades, scale pops, blur glow",
+      "limits": "no masks, no gradients, no images; timing resolution 10 ms; easing only through the \\t accel exponent",
+      "reference": "references/engines/ass.md"
+    },
+    "hyperframes": {
+      "modes": ["overlay", "composition"],
+      "output": "overlay: VP9 WebM with alpha; composition: H.264 MP4 of the whole picture",
+      "dependencies": ["node >= 22", "npx", "Chrome (downloaded by Puppeteer on first render)", "ffmpeg"],
+      "version": "0.10.15",
+      "typical_render": "27-35 s for a 7.2 s slot",
+      "strengths": "anything a web page can show: layout, cards, screenshots in frames, shadows, masks, GSAP motion, real text-shadow glow",
+      "limits": "10x slower than ASS; tweens on a .clip host are ignored silently; HDR sources drop DOM layers in composition mode",
+      "reference": "references/engines/hyperframes.md"
+    },
+    "clip": {
+      "modes": ["overlay"],
+      "output": "a prepared video (B-roll, screen recording) at the output size and frame rate; its audio is ignored",
+      "dependencies": ["ffmpeg"],
+      "typical_render": "none: the file is composited as it is",
+      "strengths": "full-screen B-roll and inserts that need no motion design",
+      "limits": "composited full-frame at 0,0: scale, crop or pad it to the output size first (ffmpeg), or use a hyperframes slot to place it",
+      "reference": "references/engines.md"
+    },
+    "lottie": {
+      "modes": ["overlay"],
+      "output": "VP9 WebM with alpha, rendered by rlottie",
+      "dependencies": ["rlottie-python (in the skill environment)"],
+      "typical_render": "4-7 s for a 7.2 s slot",
+      "strengths": "ready-made vector animations (icons, shapes, loaders, LottieFiles assets), Python only",
+      "limits": "no native text layers (render 0 px: convert text to glyph shapes), no effects (blur, glow), a last keyframe with easing handles empties the property",
+      "reference": "references/engines/lottie.md"
+    }
+  }
+}

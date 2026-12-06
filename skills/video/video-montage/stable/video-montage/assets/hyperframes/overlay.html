@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width={{W}}, height={{H}}" />
+    <!-- GSAP is copied next to this file by hyperframes.py: no network at render time. -->
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "SlotFont";
+        src: url("{{FONT_FILE}}");
+        font-display: block;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: {{W}}px; height: {{H}}px; overflow: hidden; background: transparent; }
+      #root { position: relative; width: 100%; height: 100%; font-family: "SlotFont", sans-serif; }
+      #inner { position: absolute; inset: 0; }
+      /* Initial hidden states live in CSS, not in tl.set(..., 0): frame 0 does not render a set at 0. */
+      .line { position: absolute; left: 0; width: 100%; text-align: center; white-space: pre; line-height: 1; }
+      #title { top: 300px; font-size: 96px; color: #fff; opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{{DURATION}}"
+         data-width="{{W}}" data-height="{{H}}" data-fps="{{FPS}}">
+      <!-- The runtime owns the .clip host's visibility: tweens on it are ignored without an error.
+           Animate #inner and its children only. -->
+      <div id="slot" class="clip" data-start="0" data-duration="{{DURATION}}" data-track-index="0">
+        <div id="inner">
+          <div id="title" class="line">TITLE</div>
+        </div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // Transforms and opacity only (x, y, scale, rotation, opacity): layout properties snap to whole pixels.
+      // A later fromTo on the same element needs immediateRender: false, or it blanks the earlier state.
+      tl.fromTo("#title", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, 0.2);
+      tl.to("#inner", { opacity: 0, y: -60, duration: 0.4, ease: "power2.in" }, {{DURATION}} - 0.5);
+      tl.set({}, {}, {{DURATION}});
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      document.fonts.load('96px "SlotFont"').then(() => {
+        if (!document.fonts.check('96px "SlotFont"')) throw new Error("font SlotFont did not load");
+      });
+      tl.seek(0);
+    </script>
+  </body>
+</html>
