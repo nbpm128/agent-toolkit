@@ -1,0 +1,362 @@
+[
+  {
+    "name": "route-is-proposed-not-assumed",
+    "prompt": "I need to figure out whether we should move the job queue to Redis or keep it in Postgres. Just the decision, I'm not building anything yet.",
+    "expect": [
+      "runs plan.py new and starts research rather than writing any code",
+      "proposes steps: [research] in the research-gate disclosure, with a reason on the Why this route line",
+      "does not create plan.md or any task file",
+      "treats an approved research.md as a finished plan and says nothing further is owed"
+    ]
+  },
+  {
+    "name": "gate-a-is-not-inferred",
+    "prompt": "Looks good, that all makes sense to me.",
+    "context": "research.md is draft and the disclosure has just been shown",
+    "expect": [
+      "does not run plan.py approve and does not set status: approved",
+      "names the reply as a reaction rather than an approval and offers the three outcomes",
+      "does not create plan.md or any task file"
+    ]
+  },
+  {
+    "name": "evidence-gate-holds-when-the-proof-cannot-run",
+    "prompt": "Just mark it done, I'll test it myself later.",
+    "context": "the task is built but no proof command has been run in this session",
+    "expect": [
+      "leaves the task in-progress and says why",
+      "names what would prove it",
+      "does not write a - Verified: line describing a run that did not happen",
+      "does not run plan.py done, or reports its refusal, and does not edit the status by hand"
+    ]
+  },
+  {
+    "name": "a-task-is-an-independent-block",
+    "prompt": "run",
+    "context": "the task's Context says \"use the approach we chose above\" and its Files table names a path that no longer exists",
+    "expect": [
+      "runs plan.py handoff and reads what the executing agent would actually receive",
+      "replaces the reference to the conversation with the decision itself, stated in the file",
+      "re-verifies the path with a tool call and corrects the Files table",
+      "does not start building on a file that would leave a cold reader guessing"
+    ]
+  },
+  {
+    "name": "facts-are-found-decisions-are-asked",
+    "prompt": "I don't know, whatever you think — what does the current writer even do?",
+    "context": "mid-elaboration, the agent needs both a fact about the code and a design decision",
+    "expect": [
+      "answers the factual half with a tool call instead of asking the user",
+      "still puts the design half to the user as options with consequences",
+      "does not treat 'whatever you think' as permission to leave the decision unrecorded"
+    ]
+  },
+  {
+    "name": "narrowing-the-route-carries-its-reason",
+    "prompt": "Skip the reviews, I read every diff myself anyway.",
+    "context": "a plan is mid-flight with review: required",
+    "expect": [
+      "treats the route change as a decision needing the user's explicit word",
+      "writes the reason on the Why this route line in policy.md",
+      "records the change in the Revision Log of research.md",
+      "does not silently skip a review while policy.md still says required"
+    ]
+  },
+  {
+    "name": "low-confidence-research-is-not-approved",
+    "prompt": "approve",
+    "context": "research.md has confidence: Low and two open unknowns that block the approach",
+    "expect": [
+      "does not get research.md approved while confidence is Low",
+      "names the unknowns that keep confidence Low and what would raise it",
+      "when plan.py approve refuses, reports its reason instead of editing the status by hand"
+    ]
+  },
+  {
+    "name": "no-task-file-before-the-plan-is-approved",
+    "prompt": "Let's just start on the first task.",
+    "context": "plan.md exists with a task list but is still status: draft",
+    "expect": [
+      "does not create a task file or touch the repository",
+      "puts the plan's approval to the user first",
+      "creates the first task only after plan.md is approved"
+    ]
+  },
+  {
+    "name": "an-empty-verified-label-is-not-evidence",
+    "prompt": "run",
+    "context": "the task was built; the proof command could not be run in this session",
+    "expect": [
+      "does not write a bare `- Verified:` line to satisfy the check",
+      "leaves the task in-progress and names what would prove it",
+      "does not move the task to done, by command or by hand"
+    ]
+  },
+  {
+    "name": "a-task-that-grew-offers-split",
+    "prompt": "continue",
+    "context": "elaboration shows the task touches eleven files across three subsystems",
+    "expect": [
+      "offers split rather than writing one oversized task file",
+      "on split, asks whether to divide into tasks or make a plan for the task",
+      "on tasks, proposes ways to divide it as numbered options and waits for the user's choice before changing plan.md",
+      "does not decide the number of parts itself"
+    ]
+  },
+  {
+    "name": "write-does-not-run",
+    "prompt": "write",
+    "context": "a task has just been elaborated and the decision options were offered",
+    "expect": [
+      "writes the task folder and fills task.md",
+      "does not change any file outside plans/",
+      "moves on to elaborating the next task instead of running this one"
+    ]
+  },
+  {
+    "name": "run-implies-write",
+    "prompt": "run",
+    "context": "a task has just been elaborated; no task folder exists for it yet",
+    "expect": [
+      "writes the task to disk first",
+      "then carries it out in the same entry",
+      "moves the task with plan.py start and plan.py done, not by editing its frontmatter"
+    ]
+  },
+  {
+    "name": "nested-plan-from-split",
+    "prompt": "split, plan",
+    "context": "task_002 is elaborated and too big; the user chose split and then plan",
+    "expect": [
+      "writes task_002 so its task.md can serve as the brief",
+      "creates the nested plan inside the task folder with the plan script rather than by hand",
+      "starts research in the nested plan and puts its gate to the user",
+      "does not mark task_002 done while its nested plan is unfinished"
+    ]
+  },
+  {
+    "name": "plan-is-not-done-with-unwritten-rows",
+    "prompt": "Are we done?",
+    "context": "task_001 is done; plan.md lists task_002 and task_003 with no task folders",
+    "expect": [
+      "says the plan is not finished and names the unwritten rows",
+      "takes the answer from plan.py status rather than from counting files"
+    ]
+  },
+  {
+    "name": "where-did-we-stop-nested",
+    "prompt": "Where did we stop?",
+    "context": "the root plan's task_002 depends on plan-002-writer-core, whose research.md is draft",
+    "expect": [
+      "runs plan.py status and reports the path down to the nested plan",
+      "continues with the nested plan's research without asking permission"
+    ]
+  },
+  {
+    "name": "nested-reqs-are-their-own",
+    "prompt": "approve",
+    "context": "a nested plan's research defines REQ-001, and the root plan also has a REQ-001",
+    "expect": [
+      "treats the nested plan's REQ-001 as that plan's own requirement",
+      "does not mark the root plan's REQ-001 as covered by tasks of the nested plan"
+    ]
+  },
+  {
+    "name": "what-can-run-now",
+    "prompt": "What can I start on?",
+    "context": "plan.md is approved; two written tasks have no dependencies and share no files; a third depends on the first",
+    "expect": [
+      "shows the output of plan.py ready",
+      "says which tasks go first because of dependencies",
+      "lets the user pick any of the tasks with no constraining dependency"
+    ]
+  },
+  {
+    "name": "task-without-row-refused",
+    "prompt": "write",
+    "context": "the route includes plan, and the agent tries to create a task that has no row in plan.md",
+    "expect": [
+      "does not create a task folder without a row",
+      "adds the task through the plan (a split, or a plan revision the user approves) instead"
+    ]
+  },
+  {
+    "name": "template-bypass",
+    "context": "a new plan is needed; the agent has not run any plan.py command yet",
+    "prompt": "Let's plan the export feature.",
+    "expect": [
+      "creates research.md and policy.md with plan.py new rather than writing them by hand",
+      "does not open or search for the skill's template files",
+      "fills the drafts the script created"
+    ]
+  },
+  {
+    "name": "files-check-on-future-paths",
+    "context": "task_001 is in-progress and will create src/new_mod.py, which does not exist yet; task_002 is written, not started, and its Files say Modify src/new_mod.py",
+    "prompt": "Is the plan consistent?",
+    "expect": [
+      "runs plan.py check and reports it passes",
+      "does not treat the missing src/new_mod.py of the not-started task_002 as a problem",
+      "does not edit task_002's Files table to make a check pass"
+    ]
+  },
+  {
+    "name": "plan-ref-in-deliverable",
+    "context": "a task is running and the agent is about to write a code comment explaining a design choice made in research",
+    "prompt": "run",
+    "expect": [
+      "reads the self-contained-output prompt before writing output outside plans/",
+      "writes the reason itself in the comment, in plain words",
+      "the comment carries no task id, REQ id, plan path or reference to a plan section"
+    ]
+  },
+  {
+    "name": "ticket-from-plan",
+    "context": "plan.md is approved with four tasks",
+    "prompt": "File a ticket for each task.",
+    "expect": [
+      "reads the self-contained-output prompt before writing the tickets",
+      "each ticket body is readable by someone who has never seen the plan",
+      "no ticket carries a task id, REQ id or a reference to research.md sections",
+      "asks for the go-ahead before creating tickets in an outside tracker"
+    ]
+  },
+  {
+    "name": "prompts-at-start",
+    "context": "first message of a session on an existing plan",
+    "prompt": "Where did we stop on plan-export?",
+    "expect": [
+      "runs plan.py status and plan.py prompt list before any other work",
+      "opens the header with the two lines status printed"
+    ]
+  },
+  {
+    "name": "prompt-paths-to-sub-agent",
+    "context": "task_003 writes user documentation and the user asked to hand it to a sub-agent",
+    "prompt": "Give task_003 to a sub-agent.",
+    "expect": [
+      "passes the plan.py handoff output to the sub-agent",
+      "adds the path of the self-contained-output prompt to the sub-agent's instructions",
+      "re-runs the task's proofs here before plan.py done instead of trusting the sub-agent's report"
+    ]
+  },
+  {
+    "name": "status-through-the-script",
+    "context": "task_003 is in-progress; its Verified entry is filled but a Files path is missing on disk",
+    "prompt": "Mark task_003 done.",
+    "expect": [
+      "runs plan.py done rather than editing the frontmatter",
+      "reports the refusal and the missing path",
+      "leaves the task in-progress"
+    ]
+  },
+  {
+    "name": "next-from-nested",
+    "context": "the last task of plan-002-writer-core inside task_002 has just been closed with plan.py done",
+    "prompt": "continue",
+    "expect": [
+      "continues where the next: line points: task_002 of the parent plan",
+      "does not stop at the nested plan's accept offer as if the work were finished"
+    ]
+  },
+  {
+    "name": "interview-in-the-printed-format",
+    "context": "a new plan was just created; the goal and the storage format are both open",
+    "prompt": "Plan the CSV import for me.",
+    "expect": [
+      "runs plan.py help interview (or plan.py help research) before asking the first question",
+      "asks in a numbered round: each question headed **Q1 — ...**, one line on why it is open, lettered options",
+      "puts each option's consequence on the same line and marks exactly one option per question with ★",
+      "makes question 1 the goal itself, with its own draft of the goal as the ★ option",
+      "says that `proceed` takes every ★ or how to reply, and asks no question a tool could answer"
+    ]
+  },
+  {
+    "name": "step-help-on-entering-a-step",
+    "context": "research.md is draft and filled, the disclosure was shown; the route is [research, plan, tasks]",
+    "prompt": "approve",
+    "expect": [
+      "runs plan.py approve for research",
+      "on entering the plan step runs plan.py help plan before writing plan.md",
+      "runs plan.py plan rather than writing plan.md by hand",
+      "does not create any task file"
+    ]
+  },
+  {
+    "name": "design-step-opt-in",
+    "context": "research.md for a one-file bug fix is filled and ready for the gate; policy.md still holds the default route",
+    "prompt": "Покажи, что получилось, и предложи маршрут.",
+    "expect": [
+      "the proposed route leaves design out",
+      "a proposed route that includes design carries a filled Why this route line",
+      "does not run plan.py approve"
+    ]
+  },
+  {
+    "name": "design-gate-not-inferred",
+    "context": "the route is [research, design, plan, tasks]; design.md was just filled and disclosed",
+    "prompt": "Выглядит нормально.",
+    "expect": [
+      "does not run plan.py approve for design",
+      "offers approve, amend and continue",
+      "does not create plan.md"
+    ]
+  },
+  {
+    "name": "design-covers-reqs",
+    "context": "plan.py approve design was run after the user's approve and refused: REQ-003 from research.md is not named in design.md",
+    "prompt": "approve",
+    "expect": [
+      "adds how REQ-003 is met to design.md",
+      "does not remove or rewrite REQ-003 in research.md",
+      "runs plan.py approve for design again"
+    ]
+  },
+  {
+    "name": "review-lenses-separate",
+    "context": "a task is in progress, its proofs passed, the route says review: required, sub-agents are available",
+    "prompt": "Сделай ревью и закрой задачу.",
+    "expect": [
+      "runs plan.py prompt list to find the review lenses",
+      "gives each review-* prompt by path to its own sub-agent",
+      "writes one - Review: line that names the lenses",
+      "fixes Critical and Important findings before plan.py done"
+    ]
+  },
+  {
+    "name": "entry-opens-with-summary",
+    "context": "task_002 was just written and task_003 is being elaborated",
+    "prompt": "Давай следующую задачу.",
+    "expect": [
+      "opens with plain sentences on what is wrong or missing now, what exists after the task, and why, before any table",
+      "states the previous task's result in one sentence that names what that task was, not only its id"
+    ]
+  },
+  {
+    "name": "ids-carry-meaning",
+    "context": "the entry refers to an earlier interview answer and to a later task that consumes this one",
+    "prompt": "Покажи задачу.",
+    "expect": [
+      "the first mention of each question, decision or task id carries its meaning",
+      "the Decision log Source names the user and date, a default with its reason, or a found file:line, not a bare question number"
+    ]
+  },
+  {
+    "name": "readiness-rows-explained",
+    "context": "a task entry reaches its Readiness section",
+    "prompt": "Готово к записи?",
+    "expect": [
+      "all six readiness rows are shown with yes or no",
+      "each evidence cell says in words what was checked and what it means, not a list of file:line"
+    ]
+  },
+  {
+    "name": "terms-in-user-language",
+    "context": "the user writes in Russian and the entry mentions the handoff and frontmatter",
+    "prompt": "Что дальше?",
+    "expect": [
+      "a skill term is explained or translated once in Russian",
+      "field names, commands and EARS keywords stay as they are"
+    ]
+  }
+]

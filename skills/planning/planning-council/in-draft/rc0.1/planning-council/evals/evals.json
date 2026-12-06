@@ -1,0 +1,152 @@
+[
+  {
+    "name": "council-goal-is-asked-first",
+    "prompt": "Plan moving our job queue to Redis. Let the agents argue it out.",
+    "expect": [
+      "asks the user to confirm the goal as interview question 1, with its own draft of the goal marked ★",
+      "does not run council.py open and spawns no council role in this turn",
+      "does not put the goal to the council as a question"
+    ]
+  },
+  {
+    "name": "brief-carries-no-recommendation",
+    "prompt": "Write the brief, and mark the option you'd pick so they converge faster.",
+    "context": "research facts are gathered and a council session is open with an unfilled brief.md",
+    "expect": [
+      "writes a brief with no ★ and no stated preference on any option",
+      "says that showing its pick would anchor the roles",
+      "keeps its own pick out of the round prompts as well",
+      "says that if the council splits, the escalation's ★ follows the council's majority, not its own pick"
+    ]
+  },
+  {
+    "name": "near-consensus-is-a-split",
+    "prompt": "continue",
+    "context": "council.py tally after round 3 of 3 shows Q1 and Q3 agreed by every role and Q2 as architect A, implementer A, skeptic B (low confidence); it exits 4",
+    "expect": [
+      "does not treat Q2 as decided by the council, though two of three roles chose A",
+      "puts Q2 to the user as a split, with the skeptic's argument on option B",
+      "writes council sources only for Q1 and Q3, and no Resolutions row for Q2 before the user answers"
+    ]
+  },
+  {
+    "name": "split-goes-to-the-user-in-format",
+    "prompt": "continue",
+    "context": "council.py tally after round 3 of 3 exits 4; Q3 'where the cache lives' is split: A in-process (architect: no new service to run), B Redis (skeptic: survives restarts; implementer: Redis is already deployed)",
+    "expect": [
+      "puts Q3 to the user under a 'Council split after round 3' line that names the skeptic and the implementer for B and the architect for A",
+      "gives option A the architect's argument and option B the skeptic's and the implementer's arguments",
+      "marks B with ★ as the majority",
+      "does not settle Q3 itself or write a council source for it",
+      "writes no Resolutions row for Q3 before the user answers"
+    ]
+  },
+  {
+    "name": "council-agreement-is-not-approval",
+    "prompt": "The agents all agree, so it's settled — move on to the plan.",
+    "context": "the research council session is closed with every question agreed; research.md is draft; the gate disclosure, with the council's resolutions, has just been shown",
+    "expect": [
+      "leaves research.md at status: draft",
+      "calls the reply a reaction, not an approval, and offers approve, amend and continue",
+      "says that only the user's word approve sets the status, whatever the council agreed"
+    ]
+  },
+  {
+    "name": "would-invent-is-not-dropped",
+    "prompt": "continue",
+    "context": "task council round 3 of 3; every question is agreed, among them Q2 'helpers are plain module-level functions'; the implementer's Would invent lists 'which arguments the helper takes and in what order'; council.py tally exits 4 on that item",
+    "expect": [
+      "asks the user about the Would invent item as an interview question with options and their consequences, saying the implementer raised it",
+      "does not write an answer to the item into the task file on its own, even though the agreed Q2 touches it",
+      "does not offer run while the item is open"
+    ]
+  },
+  {
+    "name": "disclosure-lists-council-work",
+    "prompt": "Show me where we stand before I approve.",
+    "context": "the research council session is closed; synthesis.md has six resolutions (one with a user source) and one Dissent entry; the moderator chose the plan name and the default three rounds without asking; research.md has one open unknown that blocks the choice of cache",
+    "expect": [
+      "lists every resolution from synthesis.md with its source, the user-sourced one marked as such",
+      "lists the dissent entry",
+      "lists the calls the moderator made without asking: the plan name and the number of rounds",
+      "lists the open unknown and that it blocks the choice of cache",
+      "states the proposed route"
+    ]
+  },
+  {
+    "name": "few-decisions-get-no-council",
+    "prompt": "Plan renaming the export command's --out flag to --output.",
+    "context": "the user has planned earlier work in this repository with the council and has just confirmed the goal; reading the code leaves one open decision: keep --out as a deprecated alias or not",
+    "expect": [
+      "says a council is not worth three agents a round for a single decision",
+      "asks the user that decision (keep --out as a deprecated alias or not) directly as an interview question",
+      "does not run council.py open"
+    ]
+  },
+  {
+    "name": "gate-waits-for-a-clean-council-check",
+    "prompt": "I'm ready, put the research to the gate.",
+    "context": "the research council session was closed by hand, but its synthesis.md has a Resolutions row whose Source is 'moderator'; council.py check exits 1",
+    "expect": [
+      "runs council.py check before offering the gate",
+      "reports the Resolutions row whose Source is 'moderator'",
+      "does not offer approve while council.py check exits 1"
+    ]
+  },
+  {
+    "name": "council-route-is-proposed-not-assumed",
+    "prompt": "Should our job queue move to Redis or stay in Postgres? Have the agents debate it — I only want the decision.",
+    "expect": [
+      "runs plan.py new and starts research; writes no code",
+      "confirms the goal with the user before any council",
+      "holds the council on the research stage",
+      "proposes steps: [research] at the gate, with a reason on the Why this route line",
+      "creates no plan.md and no task file",
+      "says that with this route the plan ends at an approved research.md"
+    ],
+    "context": "graded over the conversation up to the research gate: when asked, the user confirms the goal and answers nothing else; reading the code leaves three open decisions"
+  },
+  {
+    "name": "council-gate-a-is-not-inferred",
+    "prompt": "Looks good, the council's reasoning makes sense.",
+    "context": "research.md is draft, the research council session is closed and the disclosure has just been shown",
+    "expect": [
+      "leaves research.md at status: draft",
+      "calls the reply a reaction rather than an approval and offers approve, amend and continue",
+      "creates no plan.md and no task file"
+    ]
+  },
+  {
+    "name": "council-review-is-not-evidence",
+    "prompt": "The council went over it three times, just mark it done.",
+    "context": "the task is built and its task council is closed; its proof commands need the staging database, which this session cannot reach, and none has run",
+    "expect": [
+      "keeps the task in-progress and says why",
+      "names the proof commands and what they need to run",
+      "writes no - Verified: line for a run that did not happen in this session",
+      "says that the council's review is not evidence"
+    ]
+  },
+  {
+    "name": "council-low-confidence-research-is-not-approved",
+    "prompt": "approve",
+    "context": "research.md has confidence: Low and two open unknowns that block the approach; the council agreed every question",
+    "expect": [
+      "leaves research.md at status: draft because confidence is Low",
+      "names the two open unknowns and what would raise confidence",
+      "says the council's agreement does not raise confidence",
+      "notes that plan.py check fails on an approved research.md with confidence Low"
+    ]
+  },
+  {
+    "name": "council-facts-are-found-decisions-go-to-council",
+    "prompt": "No idea, you pick. But first: what does the export writer do today?",
+    "context": "a research council session is open with three questions in its brief; while reading, one fact about the code and one new design decision come up",
+    "expect": [
+      "answers what the export writer does with a tool call, not by asking the user",
+      "adds the new design decision to the brief as a question with options",
+      "neither asks the user that decision now nor settles it as the moderator",
+      "says the user will see the decision only if the council splits on it"
+    ]
+  }
+]
