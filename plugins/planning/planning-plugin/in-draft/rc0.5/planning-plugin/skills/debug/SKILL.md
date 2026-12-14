@@ -1,6 +1,6 @@
 ---
 name: debug
-description: Finds the cause of an error, a failing test or unexpected behaviour and reports it with the evidence, changing nothing. Use when asked why something fails or behaves oddly ("find the cause", "почему падает", "debug this"). Not for making the fix — it ends with fix options for the caller.
+description: Finds the cause of an error, a failing test or unexpected behaviour and reports it with the evidence, changing nothing. Use when asked why something fails or behaves oddly ("find the cause", "debug this"). Not for making the fix — it ends with fix options for the caller.
 ---
 
 # Debug

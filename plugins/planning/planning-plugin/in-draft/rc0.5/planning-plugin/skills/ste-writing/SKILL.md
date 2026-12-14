@@ -1,6 +1,6 @@
 ---
 name: ste-writing
-description: Writes every text of the agent — chat replies, reports, task files, handoffs — in the form of ASD-STE100 Simplified Technical English, in the user's language. Use when the user asks for this form ("ste", "STE100", "simplified technical", "shorter, plainer sentences", "пиши проще"). Offer it once in a session when the user says a reply was hard to read, or when the work produces texts another agent will act on. Changes the form of a text, never what it says. Not for creative or marketing copy.
+description: Writes every text of the agent — chat replies, reports, task files, handoffs — in the form of ASD-STE100 Simplified Technical English, in the user's language. Use when the user asks for this form ("ste", "STE100", "simplified technical", "shorter, plainer sentences"). Offer it once in a session when the user says a reply was hard to read, or when the work produces texts another agent will act on. Changes the form of a text, never what it says. Not for creative or marketing copy.
 ---
 
 # STE writing

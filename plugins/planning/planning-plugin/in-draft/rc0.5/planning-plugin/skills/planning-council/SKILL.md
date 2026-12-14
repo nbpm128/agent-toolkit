@@ -1,6 +1,6 @@
 ---
 name: planning-council
-description: Runs planning with a council of agents — an architect, a skeptic and an implementer argue each open decision in rounds, the agreed ones are settled without the user, and only real disagreements come back as interview questions. Use when the user wants several agents to discuss, debate, cross-check or co-write a plan, its research, its design, its task list or a task, or asks for more autonomous planning ("let the agents decide", "обсудите план агентами", "council", "debate the plan"). Needs the planning skill beside it. Not for a plan the user wants to drive question by question; use planning alone then.
+description: Runs planning with a council of agents — an architect, a skeptic and an implementer argue each open decision in rounds, the agreed ones are settled without the user, and only real disagreements come back as interview questions. Use when the user wants several agents to discuss, debate, cross-check or co-write a plan, its research, its design, its task list or a task, or asks for more autonomous planning ("let the agents decide", "council", "debate the plan"). Needs the planning skill beside it. Not for a plan the user wants to drive question by question; use planning alone then.
 ---
 
 # Planning Council

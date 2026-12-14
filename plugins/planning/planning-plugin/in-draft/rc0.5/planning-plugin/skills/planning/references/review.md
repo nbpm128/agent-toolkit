@@ -11,7 +11,7 @@ The review is split by concern, and each concern gets eyes that did not make the
 - the changed files, and the task file;
 - for `planning-review-conformance`, also the plan's Global Constraints and the task's handoff (`plan.py handoff`), which carries the conventions files and design decisions the task names;
 - for `planning-review-spec-consistency`, the task's handoff (`plan.py handoff`), which carries the spec requirements it satisfies and the conventions files it names, and the Files of the finished tasks; its `proposal:` lines go through Change proposals in SKILL.md, not into the fix list;
-- for a review after a fix, the findings it answers and what the fix changed, with the word that it is a re-review of the fix — the whole task again only when the user says full (полное).
+- for a review after a fix, the findings it answers and what the fix changed, with the word that it is a re-review of the fix — the whole task again only when the user says full.
 
 A client that cannot dispatch an agent by its name gets an ordinary subagent with the agent's file to read first.
 

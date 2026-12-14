@@ -1,6 +1,6 @@
 ---
 name: plugin-creator
-description: Scaffolds and validates Agent Plugins packages — the plugin.json manifest, skills/ directory, and mcp.json MCP server config — conforming to the Agent Plugins Specification 1.0.0 (github.com/agentplugins/agent-plugins-spec). Use this whenever the user wants to create, bundle, package, or ship a plugin containing skills and/or MCP servers, wants to turn an existing skill into a distributable plugin, or wants to check a plugin.json/mcp.json/SKILL.md against the spec before publishing. Trigger on mentions of "agent plugin", "plugin.json", "mcp.json", "package this as a plugin", or requests to validate/lint a plugin directory.
+description: Scaffolds and validates Agent Plugins packages — the plugin.json manifest, skills/ directory, and mcp.json MCP server config — conforming to the Agent Plugins Specification 1.0.0. Use this whenever the user wants to create, bundle, package, or ship a plugin containing skills and/or MCP servers, wants to turn an existing skill into a distributable plugin, or wants to check a plugin.json/mcp.json/SKILL.md against the spec before publishing. Trigger on mentions of "agent plugin", "plugin.json", "mcp.json", "package this as a plugin", or requests to validate/lint a plugin directory.
 ---
 
 # Plugin Creator

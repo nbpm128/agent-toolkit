@@ -1,6 +1,6 @@
 ---
 name: rvm-matting
-description: Remove, replace or blur the background behind people in a VIDEO with Robust Video Matting, the cheapest local option (small model, soft hair-level edges, Windows/Linux/macOS). Use for "удали фон", "замени фон на ...", "размой фон", "вырежи человека", "сделай прозрачный фон", "зелёный фон без хромакея", remove/replace/blur background behind a person. It keeps EVERY person in frame and only people; to keep one chosen person or cut out an object use sam-matting. Not for photos, and not for footage shot on a real green screen (chroma key it instead).
+description: Remove, replace or blur the background behind people in a VIDEO with Robust Video Matting, the cheapest local option (small model, soft hair-level edges, Windows/Linux/macOS). Use to remove, replace, blur or make transparent the background behind a person, or to get a green background without a chroma key. It keeps EVERY person in frame and only people; to keep one chosen person or cut out an object use sam-matting. Not for photos, and not for footage shot on a real green screen (chroma key it instead).
 ---
 
 # RVM matting

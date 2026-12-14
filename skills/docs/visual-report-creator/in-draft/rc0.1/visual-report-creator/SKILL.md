@@ -1,6 +1,6 @@
 ---
 name: visual-report-creator
-description: Builds a visual HTML report with a PDF export — summary first, then diagrams, charts and tables — from data the user provided, such as files, documents, pasted text or logs, or the conversation itself. Use when the user gives such data and asks for a visual report, incident write-up, executive summary, one-pager or briefing, "for management", "для топ менеджеров", "с картинками/схемами". Not for code review, a presentation with no data, editing pptx or docx, or web research.
+description: Builds a visual HTML report with a PDF export — summary first, then diagrams, charts and tables — from data the user provided, such as files, documents, pasted text or logs, or the conversation itself. Use when the user gives such data and asks for a visual report, incident write-up, executive summary, one-pager or briefing. Not for code review, a presentation with no data, editing pptx or docx, or web research.
 ---
 
 # Visual Report Creator

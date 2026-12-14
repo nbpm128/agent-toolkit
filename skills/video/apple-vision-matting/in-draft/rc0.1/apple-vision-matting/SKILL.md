@@ -1,6 +1,6 @@
 ---
 name: apple-vision-matting
-description: macOS only. Remove, replace or blur the background in a VIDEO with Apple's built-in Vision framework, with no model download and no GPU setup. Use on a Mac for "удали фон", "замени фон", "размой фон", "вырежи человека", "сделай прозрачный фон", "через Apple Vision", "без скачивания моделей", or for cutting out the main object (product) on macOS 14+. Does not run on Windows or Linux (use rvm-matting there); cannot pick one person among several (use sam-matting). Not for photos.
+description: macOS only. Remove, replace or blur the background in a VIDEO with Apple's built-in Vision framework, with no model download and no GPU setup. Use on a Mac to remove, replace, blur or make transparent the background behind a person, or to cut out the main object (product), on macOS 14+. Does not run on Windows or Linux (use rvm-matting there); cannot pick one person among several (use sam-matting). Not for photos.
 ---
 
 # Apple Vision matting

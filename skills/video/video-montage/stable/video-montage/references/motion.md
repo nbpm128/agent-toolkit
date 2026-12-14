@@ -1,8 +1,6 @@
 # Motion: timing and easing for video graphics
 
 > Read before designing any animation (an ASS title, a HyperFrames slot, a Lottie asset).
-> Principles adapted from the LottieFiles motion-design skill (MIT), rescaled from UI to video,
-> plus timing rules from shipped edits.
 
 ## Before the first keyframe
 

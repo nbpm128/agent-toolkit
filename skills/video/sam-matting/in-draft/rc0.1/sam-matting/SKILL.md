@@ -1,6 +1,6 @@
 ---
 name: sam-matting
-description: Cut out a CHOSEN person or object from a VIDEO and remove, replace or blur everything else, with SAM 3 (finds the target by text, numbered) plus MatAnyone 2 (soft hair-level edges for people), or SAM 3 alone for objects. Windows, Linux, macOS. Use for "оставь только её/его", "убери второго человека", "вырежи продукт/предмет из видео", "фон за девушкой в розовом", keep one specific person or object, cut out an object in a video. For plain background removal with everyone kept, rvm-matting is cheaper. Not for photos, not for real green-screen footage.
+description: Cut out a CHOSEN person or object from a VIDEO and remove, replace or blur everything else, with SAM 3 (finds the target by text, numbered) plus MatAnyone 2 (soft hair-level edges for people), or SAM 3 alone for objects. Windows, Linux, macOS. Use to keep one specific person or object (remove the other people, or the background behind a person described in words), or to cut out a product or object in a video. For plain background removal with everyone kept, rvm-matting is cheaper. Not for photos, not for real green-screen footage.
 ---
 
 # SAM matting
