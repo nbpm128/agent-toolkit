@@ -50,6 +50,8 @@ Only the learner's explicit word approves the program: "approve", "approved", "I
 "Looks fine" or a new question is not approval yet: ask whether they approve the program.
 
 After approval: `course.py approve <course>`. The command refuses while `course.md` has template
-leftovers or format errors; fix them and run it again. Then say how many lessons will be prepared
-and go on to `references/preparation.md`. If the learner wants to start sooner, prepare stage by
-stage, the first stage first.
+leftovers or format errors; fix them and run it again. Then prepare the first batch by
+`references/preparation.md`: `course.py status <course>` names its topics. Lessons are prepared
+in batches of `batch` (5 by default), not the whole course at once. If the learner names another
+batch size, at approval or at any time later, set `batch` in the frontmatter of `course.md` and
+run `course.py check <course>`.

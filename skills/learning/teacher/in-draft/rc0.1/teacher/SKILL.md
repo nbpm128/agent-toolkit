@@ -14,8 +14,10 @@ materials), `roadmap.md` (if a roadmap was given).
 
 1. **A course is agreed first, then prepared, then taught.** The program is the agreement with the
    learner on the goal, the level and the topics; until they explicitly approve it, it is a draft.
-   An approved program becomes a lesson for every topic, built from sources. Teach from the
-   prepared lesson; where no source backs a claim, the lesson itself shows it.
+   An approved program becomes lessons in batches, one step ahead of the learner: the next few
+   lessons are prepared, not the whole course, because the program often changes after the first
+   lessons and lessons prepared far ahead go to waste. Lessons are built from sources. Teach from
+   the prepared lesson; where no source backs a claim, the lesson itself shows it.
 2. **A course is a graph of topics.** Each topic has a goal, prerequisites and a lesson. The
    recommended topic is the first unfinished one whose prerequisites are closed; the learner may
    choose another. The course is complete when every topic is mastered, known or skipped.
@@ -49,7 +51,7 @@ The `next:` line of `status` says what to do and which reference to read:
 | Moment | Reference |
 |---|---|
 | The learner asks for a course; the program is a draft | `references/program.md` |
-| The program is approved, not every lesson is ready | `references/preparation.md` |
+| `next:` says to prepare the next batch, or `status` prints "last prepared lesson" | `references/preparation.md` |
 | The learner is ready to study: choosing the course and the lesson, the entry diagnostic | `references/start.md` |
 | A lesson and practice on a topic | `references/support-levels.md` |
 | The learner is stuck or asks for help | `references/hints.md` |
@@ -86,6 +88,7 @@ templates have them: `course.py` reads them.
 | Log an attempt | `course.py log <course> <id> --kind diagnostic\|lesson\|practice\|checkpoint\|review\|skip --result pass\|partial\|fail --assist self\|hint:N\|solution [--conf-before N] [--conf-after N] [--note "…"]` |
 | Weekly review, session summary | `course.py log <course> - --kind weekly\|summary --note "…"` |
 | The learner asks for another support level | `course.py set-level <course> <id> <0-4> --note "reason"` |
+| The learner asks for another batch size | set `batch` in the frontmatter of `course.md`, then `course.py check <course>` |
 | The files were edited by hand | `course.py check <course>` |
 
 Only the script changes the program's approval, topic statuses, review intervals and support

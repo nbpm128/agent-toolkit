@@ -14,7 +14,8 @@ A course with a draft program cannot be studied: offer to finish agreeing it.
 ## 2. The lesson
 
 `course.py status <course>`: tell the learner where they are: reviews due today, the recommended
-topic, the next step from the last session. Recommend in this order: reviews first, then the
+topic, the next step from the last session, and that it is the last prepared lesson if `status`
+says so. Recommend in this order: reviews first, then the
 recommended topic. The learner chooses. If they choose another topic, run
 `course.py status <course> --topic <id>`: if it has prerequisites not closed, name them and what
 the learner risks, but do not forbid it.

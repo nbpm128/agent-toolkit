@@ -1,6 +1,7 @@
 ---
 course: {{course title}}
 program: draft
+batch: 5
 language: {{the language the course is taught in}}
 source: {{roadmap.md if the learner gave a roadmap, otherwise "learner's request"}}
 created: {{creation date YYYY-MM-DD}}

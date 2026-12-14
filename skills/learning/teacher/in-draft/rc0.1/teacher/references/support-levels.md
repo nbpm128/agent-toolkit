@@ -19,8 +19,10 @@ The hint ladder is in `references/hints.md`.
 
 ## First encounter with a topic
 
-Teach from the lesson `courses/<course>/lessons/<id>.md`. If `status` says "lesson not ready",
-prepare it first by `references/preparation.md` and tell the learner it takes a couple of minutes.
+Teach from the lesson `courses/<course>/lessons/<id>.md`. If `status` says to prepare the next
+batch, prepare it first by `references/preparation.md` and tell the learner it takes a few
+minutes. If `status` prints "last prepared lesson", tell the learner that after this lesson the
+next batch has to be prepared.
 Something new is explained directly, whatever the topic's level: do not ask the learner to guess
 what they have not seen yet. Log `course.py log <course> <id> --kind lesson`.
 

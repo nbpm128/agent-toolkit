@@ -7,7 +7,8 @@ Commands:
   list                          every course: program, lessons ready, progress, reviews due today
   new <course>                  create a course folder from the templates; never touches an existing one
   approve <course>              mark the program approved (only on the learner's explicit word)
-  status <course> [--topic T]   where we are in the course and what comes next; --topic: the chosen topic
+  status <course> [--topic T]   where we are, the next batch of lessons to prepare, what comes next;
+                                --topic: the chosen topic
   log <course> <topic> ...      record an attempt and apply the status, review and support transitions
   set-level <course> <topic> N  change a topic's support level at the learner's request
   check <course>                validate the format of course.md and journal.md
@@ -35,6 +36,9 @@ LESSONS_DIR, EXERCISES_DIR, MATERIALS_DIR = "lessons", "exercises", "materials"
 # The program: the `program` field in the frontmatter of course.md.
 PROGRAM_KEY, DRAFT, APPROVED = "program", "draft", "approved"
 PROGRAM_VALUES = (DRAFT, APPROVED)
+
+# Lessons are prepared in batches: the `batch` field in the frontmatter of course.md.
+BATCH_KEY, DEFAULT_BATCH = "batch", 5
 
 # Topic statuses.
 NEW, ACTIVE, MASTERED, KNOWN, SKIPPED = "new", "active", "mastered", "known", "skipped"
@@ -199,6 +203,11 @@ class Course:
         return self.meta.get(PROGRAM_KEY, "")
 
     @property
+    def batch(self) -> int:
+        raw = self.meta.get(BATCH_KEY, str(DEFAULT_BATCH))
+        return int(raw) if raw.isdigit() and int(raw) >= 1 else DEFAULT_BATCH
+
+    @property
     def title(self) -> str:
         return self.meta.get("course", self.id)
 
@@ -261,6 +270,9 @@ class Course:
         cp, jp = self.course_path, self.journal_path
         if self.program not in PROGRAM_VALUES:
             f.append(f"{cp}: the frontmatter field {PROGRAM_KEY!r} must be {DRAFT} or {APPROVED}")
+        batch = self.meta.get(BATCH_KEY)
+        if batch is not None and not (batch.isdigit() and int(batch) >= 1):
+            f.append(f"{cp}: the frontmatter field {BATCH_KEY!r} must be a whole number of at least 1")
         if strict:
             f.extend(f"{cp}:{n}: {msg}" for n, msg in template_leftovers(self.course_lines))
             if not self.topics:
@@ -418,6 +430,25 @@ def weekly_due(course: Course, today: dt.date) -> bool:
     return not weekly or (today - max(weekly)).days >= WEEK_DAYS
 
 
+def next_batch(course: Course, start: list[str] | None = None) -> list[str]:
+    """Ids of the next lessons to prepare: open topics with no ready lesson, in table order,
+    at most `batch` of them. A chosen topic with no lesson goes first."""
+    todo = [r for r in course.topics
+            if course.t(r, "status") not in CLOSED and not course.lesson_ready(course.t(r, "id"))]
+    if start is not None and start in todo:
+        i = todo.index(start)
+        todo = todo[i:] + todo[:i]
+    return [course.t(r, "id") for r in todo[:course.batch]]
+
+
+def last_prepared(course: Course, row: list[str] | None) -> bool:
+    """The topic's lesson is ready and no other open topic has one: after it, preparation is due."""
+    if row is None or course.t(row, "status") in CLOSED or not course.lesson_ready(course.t(row, "id")):
+        return False
+    others = [r for r in course.topics if r is not row and course.t(r, "status") not in CLOSED]
+    return bool(others) and not any(course.lesson_ready(course.t(r, "id")) for r in others)
+
+
 def describe_topic(course: Course, row: list[str]) -> str:
     tid = course.t(row, "id")
     opened = open_prereqs(course, row)
@@ -459,7 +490,7 @@ def cmd_list(root: Path, today: dt.date) -> int:
         closed = sum(c.t(r, "status") in CLOSED for r in c.topics)
         last = max((c.e(r, "date") for r in c.entries), default="none")
         print(
-            f"- {d.name} \"{c.title}\": program approved; lessons ready {c.lessons_ready()}/{total}; "
+            f"- {d.name} \"{c.title}\": program approved; lessons ready {c.lessons_ready()}/{total} (batch {c.batch}); "
             f"topics closed {closed}/{total}; reviews due today {len(due_reviews(c, today))}; "
             f"last entry {last}"
         )
@@ -513,7 +544,7 @@ def cmd_status(root: Path, cid: str, today: dt.date, topic: str | None) -> int:
     st = [course.t(r, "status") for r in course.topics]
     closed = sum(s in CLOSED for s in st)
     print("program: approved")
-    print(f"lessons ready: {ready}/{total}")
+    print(f"lessons ready: {ready}/{total}; batch size: {course.batch}")
     print(f"today: {today.isoformat()}")
     print(
         f"progress: closed {closed}/{total} ({round(100 * closed / total)}%) — "
@@ -544,11 +575,19 @@ def cmd_status(root: Path, cid: str, today: dt.date, topic: str | None) -> int:
     last_date = max((course.e(r, "date") for r in course.entries), default=None)
     print(f"last journal entry: {last_date or 'none'}")
     print(f"weekly review: {'due — references/modes.md' if weekly_due(course, today) else 'not due'}")
+    batch = next_batch(course, chosen)
+    if batch:
+        print(f"next batch to prepare: {', '.join(batch)}")
+    if last_prepared(course, chosen):
+        print(
+            f"last prepared lesson: {course.t(chosen, 'id')} is the last topic with a ready lesson; "
+            "tell the learner, and prepare the next batch after it — references/preparation.md"
+        )
 
     if due and not topic:
         step = "review the topics listed — references/review.md"
-    elif ready < total and (chosen is None or not course.lesson_ready(course.t(chosen, "id"))):
-        step = f"prepare lessons ({ready}/{total} ready) — references/preparation.md"
+    elif chosen is not None and course.t(chosen, "status") not in CLOSED and not course.lesson_ready(course.t(chosen, "id")):
+        step = f"prepare the next batch: {', '.join(batch)} — references/preparation.md"
     elif chosen is None:
         step = "the course is complete — references/modes.md"
     elif course.t(chosen, "status") in CLOSED:
